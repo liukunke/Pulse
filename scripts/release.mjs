@@ -4,6 +4,7 @@
  *
  * Usage:
  *   node scripts/release.mjs [--skip-build] [--repo owner/name] [--notes "release notes"]
+ *   node scripts/release.mjs --check-version
  *
  * The signing key lives outside git at `.workbuddy/updater/tauri.key` together with
  * `.workbuddy/updater/key.password`. In CI these are supplied through
@@ -14,6 +15,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { collectMismatches, defaultRepoFromConfig, readManifestVersions } from './manifests.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -26,6 +28,31 @@ const opt = (name, fallback) => {
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const tauriConf = JSON.parse(fs.readFileSync(path.join(root, 'src-tauri/tauri.conf.json'), 'utf8'))
 const version = pkg.version
+const repo = opt('--repo', defaultRepoFromConfig(root) || 'Creack/pulse-api-studio')
+
+function assertVersionsConsistent() {
+  const mismatches = collectMismatches(root)
+  if (mismatches.length) {
+    console.error('✖ 版本号不一致（安装包版本、应用版本与更新清单必须完全一致）：')
+    for (const m of mismatches) {
+      console.error(`  - ${m.field}: ${m.actual}（应为 ${m.expected}）`)
+    }
+    console.error('  修复方式：node scripts/bump-version.mjs --sync')
+    process.exit(1)
+  }
+}
+
+// `--check-version` is used by CI before building: fail fast on drifted manifests.
+if (flag('--check-version')) {
+  assertVersionsConsistent()
+  const versions = readManifestVersions(root)
+  console.log(`Version: v${version} (${Object.keys(versions).length} manifest fields consistent)`)
+  console.log(`Default repo: ${repo}`)
+  process.exit(0)
+}
+
+assertVersionsConsistent()
+
 const asset = `Pulse API Studio_${version}_x64-setup.exe`
 const bundle = path.join(root, 'src-tauri/target/release/bundle/nsis', asset)
 const keyPath = path.join(root, '.workbuddy/updater/tauri.key')
@@ -70,7 +97,6 @@ execFileSync(
 const signature = fs.readFileSync(`${bundle}.sig`, 'utf8').trim()
 if (!signature) throw new Error('Signer produced an empty signature')
 
-const repo = opt('--repo', 'Creack/pulse-api-studio')
 const tag = `v${version}`
 const notes = opt('--notes', '功能优化与问题修复')
 const url = `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(asset)}`

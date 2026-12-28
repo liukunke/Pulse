@@ -27,6 +27,17 @@ jobs:
         with:
           targets: x86_64-pc-windows-msvc
 
+      - name: Verify manifest versions and tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/release.mjs --check-version
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package.json version v${VERSION}" >&2
+            exit 1
+          fi
+
       - name: Install frontend dependencies
         run: npm ci
 
@@ -57,13 +68,17 @@ jobs:
           SIGNATURE=$(tr -d '\r\n' < "${BUNDLE}.sig")
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$ASSET")"
           PUB_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          NOTES=$(git log -1 --pretty=%B | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.stringify(s.trim())))')
+          # Prefer the annotated tag message as release notes; fall back to the commit message.
+          NOTES=$(git tag -l --format='%(contents)' "$TAG" 2>/dev/null || true)
+          if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+            NOTES=$(git log -1 --pretty=%B)
+          fi
           node -e '
             const fs = require("fs");
             const [version, pubDate, notes, signature, url] = process.argv.slice(1);
             fs.writeFileSync("latest.json", JSON.stringify({
               version,
-              notes: notes || "功能优化与问题修复",
+              notes: (notes || "").trim() || "功能优化与问题修复",
               pub_date: pubDate,
               platforms: { "windows-x86_64": { signature, url } }
             }, null, 2) + "\n");

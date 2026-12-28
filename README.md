@@ -84,24 +84,67 @@ Tauri 版无需捆绑 Chromium，业务代码与 Rust 运行时压缩后仅约 2
 
 ## GitHub 发布与自动更新
 
-项目已初始化为 Git 仓库，并附带 GitHub Actions 发布工作流 `.github/workflows/release.yml`。
+项目已初始化为 Git 仓库，并附带 GitHub Actions 发布工作流 `.github/workflows/release.yml`、版本升级脚本 `scripts/bump-version.mjs` 与本地签名脚本 `scripts/release.mjs`。
 
-**首次发布准备**
-1. 在 GitHub 创建仓库（默认配置中的地址是 `https://github.com/Creack/pulse-api-studio`，若账号名不同，可修改 `tauri.conf.json` 的 `plugins.updater.endpoints` 或直接在应用「更新源设置」中填写自定义地址）；
-2. 将仓库添加为 `origin` 并推送代码与主分支；
-3. 在仓库 Settings → Secrets and variables → Actions 中配置两个密钥：
-   - `TAURI_SIGNING_PRIVATE_KEY`：签名私钥全文（本机位置 `.workbuddy/updater/tauri.key`，**切勿提交到仓库**）；
-   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`：对应密码（本机位置 `.workbuddy/updater/key.password`）。
-4. 推送 `v<version>` 标签（如 `git tag v0.2.0 && git push origin v0.2.0`）或在 Actions 中手动触发工作流。工作流会在 Windows 上构建 NSIS 安装包，使用 `--app-version` 绑定版本签名，生成 `latest.json` 并上传至 GitHub Release。
+### 自动更新如何触发
 
-**本地生成签名与更新清单**
+已安装的应用启动约 3 秒后，若「自动检查更新」开启（默认开启），会读取更新清单：
+
+`https://github.com/Creack/pulse-api-studio/releases/latest/download/latest.json`
+
+1. 清单中的 `version` 与当前版本比较，只有**更高**才弹出更新窗口（版本号必须严格递增，如 `0.2.0 → 0.3.0`）；
+2. 点击「立即升级」后下载 `platforms.windows-x86_64.url` 指向的安装包，并显示下载进度；
+3. 使用应用内置的 minisign 公钥验签，签名同时绑定版本号（`--app-version`），验签失败会拒绝安装；
+4. 安装包以 NSIS `passive` 模式静默覆盖安装，完成后应用自动重启。
+5. 手动检查入口位于侧边栏底部版本号与欢迎页；「跳过此版本」会记住版本号，可在更新设置中清除或改填自定义 `latest.json` 地址。
+
+### 首次发布准备（仅需一次）
+
+1. 在 GitHub 创建仓库 `Creack/pulse-api-studio`（与 `src-tauri/tauri.conf.json` 中 `plugins.updater.endpoints` 保持一致；**已打包的 0.2.0 把该地址写死在二进制里**，若仓库路径不同，需修改 endpoints 后重新打包发布，否则已安装副本找不到更新清单）；
+2. 推送主分支与标签：`git push -u origin main --follow-tags`（本地已创建 `v0.2.0` 附注标签）；
+3. 在仓库 Settings → Secrets and variables → Actions 中配置两个密钥（值来自本机 `.workbuddy/updater/`，该目录已在 `.gitignore` 中，切勿提交）：
+   - `TAURI_SIGNING_PRIVATE_KEY`：签名私钥全文（`.workbuddy/updater/tauri.key`）；
+   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`：对应密码（`.workbuddy/updater/key.password`）。
+4. 推送 `v*` 标签（或 Actions 中手动触发工作流）后，工作流依次执行：校验 5 个清单版本与标签一致 → 在 Windows 构建 NSIS 安装包 → 用 Secrets 中的私钥按版本签名 → 以附注标签说明作为 `notes` 生成 `latest.json` → 发布 GitHub Release（安装包 + `latest.json`）。随后已安装的旧版本在下次启动时自动收到升级提示。
+
+### 下次发版流程
 
 ```bash
-node scripts/release.mjs --repo <owner>/<repo> --notes "本次更新说明"
-# 已构建完成、仅补生成签名与 latest.json 时追加 --skip-build
+# 1. 正常开发并提交代码
+git add -A && git commit -m "feat: 本次新增功能"
+
+# 2. 升级版本：一次同步 package.json / package-lock.json / tauri.conf.json / Cargo.toml / Cargo.lock，
+#    自动提交 "chore: 发布 v0.3.0" 并创建附注标签 v0.3.0（标签说明即更新弹窗中的更新说明，支持 Markdown）
+npm run bump -- 0.3.0 --tag --notes $'## 本次更新\n- 新增 XXX\n- 修复 YYY'
+
+# 3. 推送提交与标签，触发 GitHub Actions 自动构建、签名并发布 Release
+git push --follow-tags
 ```
 
+- 省略 `--notes` 时标签说明为 `Pulse API Studio v0.3.0`；也可先只改版本（`--commit` 或不带参数）再手动 `git tag -a v0.3.0 -m "更新说明"`。
+- 版本号必须严格大于当前版本，脚本会拒绝相同或更小的版本（误操作可加 `--force`）；标签已存在会提前报错。
+- `npm run bump -- --sync` 只把所有清单对齐到 `package.json` 当前版本，不改变版本号（用于修复不一致）。
+- 工作流开头会运行 `npm run release:check` 并校验标签为 `v<package.json version>`，版本不一致会直接失败，避免构建出无法触发更新的安装包。
+- 无需本地重新打包，CI 产出的安装包与 `latest.json` 即最终发布资产；发版后约 1–3 分钟可看到 Release 完成。
+
+**不走 CI 的本地发版方式**
+
+```bash
+npm run release -- --repo <owner>/<repo> --notes "本次更新说明"
+# 已构建完成、仅补生成签名与 latest.json 时：node scripts/release.mjs --skip-build
+```
+
+脚本会执行 `npm run dist`、用 `.workbuddy/updater/tauri.key` 绑定版本签名并写出 `latest.json`（仓库根目录与 `release5/`）。随后手动创建 `v<version>` Release，并上传 `src-tauri/target/release/bundle/nsis/` 下的原始安装包 `Pulse API Studio_<version>_x64-setup.exe` 与 `latest.json`：清单里的下载地址按该原始文件名生成，**不要改名上传**（归档用的 `release5/PulseAPIStudio-Setup-<version>.exe` 仅供分发，与清单 URL 不对应）。
+
 `latest.json` 遵循 Tauri 静态清单格式，包含 `version`、`notes`、`pub_date` 与 `platforms.windows-x86_64.{signature,url}`。应用内置公钥位于 `tauri.conf.json` 的 `plugins.updater.pubkey`，只有与该公钥匹配的签名包才能安装；自定义更新源同样强制验签并校验签名绑定版本号，防止降级与篡改。更新设置保存在应用数据目录的 `update_config.json`。
+
+### 发版检查清单与排查
+
+- 已安装旧版本未弹窗：确认新版本号更高且 Release 已正式发布（非 Draft / Pre-release）；`releases/latest/download/latest.json` 可直接访问；用户未点过「跳过此版本」且未关闭自动检查；仓库地址与内置 endpoint 一致。
+- 提示「更新包签名校验失败」：签名私钥与内置公钥不匹配，或 `latest.json` 的 `signature` 与安装包不一致（始终用同一把 `.workbuddy/updater/tauri.key`，不要重新生成密钥）。
+- 提示「更新清单中没有适用于当前系统的发行包」：清单缺少 `windows-x86_64` 平台键。
+- 下载 404：Release 资产名与清单 URL 不一致（CI 自动生成不会出现；手工上传请保留 NSIS 原始文件名）。
+- Actions 失败：检查两个 Secrets 是否配置、标签与 `package.json` 版本是否一致（工作流会提前校验并输出明确错误）。
 
 ## 目录结构
 
@@ -121,7 +164,9 @@ src-tauri/
     rabbitmq.rs           RabbitMQ（lapin 4 / AMQP 0-9-1）发布、BasicGet、订阅消费、MqHub 与 mq-event 推送、单测
     updates.rs            新版本检查、minisign 验签安装、更新源与自动检查设置、update-progress 推送与单测
 .github/workflows/release.yml  tag 触发构建、签名、生成 latest.json 并发布 GitHub Release
-scripts/release.mjs       本地一键构建、绑定版本签名与生成 latest.json
+scripts/release.mjs       本地一键构建、绑定版本签名与生成 latest.json（--check-version 校验清单一致性）
+scripts/bump-version.mjs  同步升级 5 个清单版本，自动提交并创建 v* 附注标签
+scripts/manifests.mjs     清单版本读取、一致性与 CRLF 兼容的写入逻辑
 src/
   App.tsx                 应用主状态、多标签管理、欢迎页、AI 配置、流式/MQ/更新事件分发与快捷键
   types.ts                类型定义与状态/响应/流会话/MQ 会话工厂函数
