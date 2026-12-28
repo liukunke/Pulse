@@ -32,11 +32,11 @@ Release 工作流 `.github/workflows/release.yml` 需要两个仓库级 Actions 
 gh auth login
 
 # 在仓库根目录执行：用重定向直接读取文件，内容不会出现在命令行历史里
-gh secret set TAURI_SIGNING_PRIVATE_KEY --repo Creack/pulse-api-studio < .workbuddy/updater/tauri.key
-gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --repo Creack/pulse-api-studio < .workbuddy/updater/key.password
+gh secret set TAURI_SIGNING_PRIVATE_KEY --repo liukunke/Pulse < .workbuddy/updater/tauri.key
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --repo liukunke/Pulse < .workbuddy/updater/key.password
 
 # 只列出名称与更新时间，不显示内容
-gh secret list --repo Creack/pulse-api-studio
+gh secret list --repo liukunke/Pulse
 ```
 
 预期输出包含：
@@ -53,7 +53,7 @@ TAURI_SIGNING_PRIVATE_KEY_PASSWORD   2026-12-28T...
 需要一个具有 `repo` 权限的 Personal Access Token（classic）或 Fine-grained token（需 `Secrets: Read and write`）：
 
 ```bash
-REPO=Creack/pulse-api-studio
+REPO=liukunke/Pulse
 export TOKEN=<your-token>   # 只需 repo 权限（fine-grained 需 Secrets: Read and write）
 
 # 用 PyNaCl 加密并写入（pip install pynacl）
@@ -61,7 +61,7 @@ python - <<'PY'
 import base64, json, os, urllib.request
 from nacl import encoding, public
 
-repo = "Creack/pulse-api-studio"
+repo = "liukunke/Pulse"
 token = os.environ["TOKEN"]  # 先 export TOKEN=...
 key_id = os.environ["KEY_ID"]
 
@@ -93,14 +93,14 @@ PY
 
 ```bash
 # 1. 手动触发发布工作流（或推送 v0.2.0 标签）
-gh workflow run release.yml --repo Creack/pulse-api-studio --ref main
-gh run list --repo Creack/pulse-api-studio --workflow release.yml --limit 3
+gh workflow run release.yml --repo liukunke/Pulse --ref main
+gh run list --repo liukunke/Pulse --workflow release.yml --limit 3
 
 # 2. 等待工作流完成后确认 Release 资产（原始安装包 + latest.json）
-gh release view v0.2.0 --repo Creack/pulse-api-studio
+gh release view v0.2.0 --repo liukunke/Pulse
 
 # 3. 确认更新清单可公开访问且版本、签名、下载地址齐全
-curl -sL https://github.com/Creack/pulse-api-studio/releases/latest/download/latest.json
+curl -sL https://github.com/liukunke/Pulse/releases/latest/download/latest.json
 ```
 
 工作流关键步骤依次为：校验 6 处版本与标签一致 → `npm ci` → `npm run dist` → `npx tauri signer sign --app-version ...` → 生成 `latest.json` → 发布 Release。任一步失败可在 Actions 日志中定位，常见报错：

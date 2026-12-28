@@ -8,7 +8,7 @@
       "active": true,
       "dialog": false,
       "endpoints": [
-        "https://github.com/Creack/pulse-api-studio/releases/latest/download/latest.json"
+        "https://github.com/liukunke/Pulse/releases/latest/download/latest.json"
       ],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY0N0E2NjRENEYwRUQ0QjAKUldTdzFBNVBUV1o2Wk1kcllUc3BzT3BZSVZOL0ZPYlA0d1EzREtIbkdtc0tKbGgzYnk5Q2hiMHEK",
       "windows": {

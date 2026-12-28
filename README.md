@@ -19,7 +19,7 @@
 
 ## 下载与安装
 
-从 [Releases](https://github.com/Creack/pulse-api-studio/releases/latest) 下载最新安装包 `Pulse API Studio_<version>_x64-setup.exe`，双击按向导安装即可。
+从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载最新安装包 `Pulse API Studio_<version>_x64-setup.exe`，双击按向导安装即可。
 
 - 系统要求：Windows 10 / 11 x64，Microsoft Edge WebView2 Runtime（Windows 11 默认内置）。
 - 安装包未做商业代码签名，首次运行时 Windows SmartScreen 可能提示，选择「更多信息 → 仍要运行」。
@@ -27,7 +27,7 @@
 
 ## 自动更新
 
-应用启动约 3 秒后自动读取 [latest.json](https://github.com/Creack/pulse-api-studio/releases/latest/download/latest.json) 检查版本，也可在侧边栏底部版本号或欢迎页手动检查：
+应用启动约 3 秒后自动读取 [latest.json](https://github.com/liukunke/Pulse/releases/latest/download/latest.json) 检查版本，也可在侧边栏底部版本号或欢迎页手动检查：
 
 1. 仅当清单中的 `version` **高于**当前版本时弹出更新窗口，展示版本号、发布日期与 Markdown 更新说明；
 2. 点击「立即升级」后下载安装包并显示进度，下载完成后按 minisign 公钥验签（签名绑定版本号，验签失败或降级均会被拒绝）；
@@ -189,4 +189,4 @@ docs/
 
 - [发版与自动更新手册](docs/RELEASING.md)
 - [GitHub Actions Secrets 配置](docs/GITHUB_SECRETS.md)
-- [问题反馈](https://github.com/Creack/pulse-api-studio/issues) · [Releases](https://github.com/Creack/pulse-api-studio/releases)
+- [问题反馈](https://github.com/liukunke/Pulse/issues) · [Releases](https://github.com/liukunke/Pulse/releases)

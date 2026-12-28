@@ -7,7 +7,7 @@
 已安装的应用启动约 3 秒后，若「自动检查更新」开启（默认开启），会读取更新清单：
 
 ```text
-https://github.com/Creack/pulse-api-studio/releases/latest/download/latest.json
+https://github.com/liukunke/Pulse/releases/latest/download/latest.json
 ```
 
 1. 清单中的 `version` 与当前版本比较，只有**更高**才弹出更新窗口（版本号必须严格递增，如 `0.2.0 → 0.3.0`）；
@@ -16,15 +16,15 @@ https://github.com/Creack/pulse-api-studio/releases/latest/download/latest.json
 4. 安装包以 NSIS `passive` 模式静默覆盖安装，完成后应用自动重启；
 5. 手动检查入口位于侧边栏底部版本号与欢迎页；「跳过此版本」会记住版本号，可在更新设置中清除或改填自定义 `latest.json` 地址。
 
-> 默认更新清单地址写死在已打包应用的二进制中（`src-tauri/tauri.conf.json` 的 `plugins.updater.endpoints`），仓库路径必须保持为 `Creack/pulse-api-studio`；若更换仓库，需要改 endpoints 并重新打包发布，否则已安装副本找不到更新清单。
+> 默认更新清单地址写死在已打包应用的二进制中（`src-tauri/tauri.conf.json` 的 `plugins.updater.endpoints`），仓库路径必须保持为 `liukunke/Pulse`；若更换仓库，需要改 endpoints 并重新打包发布，否则已安装副本找不到更新清单。
 
 ## 首次发布准备（仅需一次）
 
-1. 在 GitHub 创建**公开**仓库 `Creack/pulse-api-studio`。仓库必须为 Public：未认证的更新客户端无法读取私有仓库的 Release 资产，会得到 404。
+1. 在 GitHub 创建**公开**仓库 `liukunke/Pulse`。仓库必须为 Public：未认证的更新客户端无法读取私有仓库的 Release 资产，会得到 404。
 2. 推送主分支与标签：
 
    ```bash
-   git remote add origin https://github.com/Creack/pulse-api-studio.git   # 若尚未添加
+   git remote add origin https://github.com/liukunke/Pulse.git   # 若尚未添加
    git push -u origin main --follow-tags
    ```
 
@@ -43,7 +43,7 @@ https://github.com/Creack/pulse-api-studio/releases/latest/download/latest.json
    - 发布 GitHub Release（原始安装包 + `latest.json`），Release 名称 `Pulse API Studio v<version>`。
 
 5. 发布完成后在浏览器打开
-   `https://github.com/Creack/pulse-api-studio/releases/latest/download/latest.json`，
+   `https://github.com/liukunke/Pulse/releases/latest/download/latest.json`，
    确认返回的 `version` 正确、`platforms.windows-x86_64.url` 可下载、`signature` 非空。随后已安装的旧版本在下次启动时自动收到升级提示。
 
 ## 下次发版流程
@@ -91,7 +91,7 @@ npm run release -- --repo <owner>/<repo> --notes "本次更新说明"
   "platforms": {
     "windows-x86_64": {
       "signature": "<minisign 签名，绑定版本号>",
-      "url": "https://github.com/Creack/pulse-api-studio/releases/download/v0.3.0/Pulse%20API%20Studio_0.3.0_x64-setup.exe"
+      "url": "https://github.com/liukunke/Pulse/releases/download/v0.3.0/Pulse%20API%20Studio_0.3.0_x64-setup.exe"
     }
   }
 }
@@ -103,7 +103,7 @@ npm run release -- --repo <owner>/<repo> --notes "本次更新说明"
 
 | 现象 | 排查方向 |
 |---|---|
-| 提示「检查更新超时，请检查网络后重试」 | 本机无法访问 `github.com`（被网络阻断、需代理/VPN），或仓库/Release 尚不存在导致连接挂起；先在浏览器打开 `https://github.com/Creack/pulse-api-studio/releases/latest/download/latest.json` 确认可达。访问受限时可在「检查更新 → 更新设置」填写可访问的镜像清单地址。 |
+| 提示「检查更新超时，请检查网络后重试」 | 本机无法访问 `github.com`（被网络阻断、需代理/VPN），或仓库/Release 尚不存在导致连接挂起；先在浏览器打开 `https://github.com/liukunke/Pulse/releases/latest/download/latest.json` 确认可达。访问受限时可在「检查更新 → 更新设置」填写可访问的镜像清单地址。 |
 | 已安装旧版本未弹窗 | 确认新版本号更高且 Release 已正式发布（非 Draft / Pre-release）；`releases/latest/download/latest.json` 可直接访问；用户未点过「跳过此版本」且未关闭自动检查；仓库地址与内置 endpoint 一致。 |
 | 提示「更新包签名校验失败」 | 签名私钥与内置公钥不匹配，或 `latest.json` 的 `signature` 与安装包不一致（始终用同一把 `.workbuddy/updater/tauri.key`，不要重新生成密钥）。 |
 | 提示「更新清单中没有适用于当前系统的发行包」 | 清单缺少 `windows-x86_64` 平台键。 |

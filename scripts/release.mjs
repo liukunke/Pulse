@@ -28,7 +28,7 @@ const opt = (name, fallback) => {
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const tauriConf = JSON.parse(fs.readFileSync(path.join(root, 'src-tauri/tauri.conf.json'), 'utf8'))
 const version = pkg.version
-const repo = opt('--repo', defaultRepoFromConfig(root) || 'Creack/pulse-api-studio')
+const repo = opt('--repo', defaultRepoFromConfig(root) || 'liukunke/Pulse')
 
 function assertVersionsConsistent() {
   const mismatches = collectMismatches(root)
