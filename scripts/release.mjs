@@ -54,6 +54,8 @@ if (flag('--check-version')) {
 assertVersionsConsistent()
 
 const asset = `Pulse API Studio_${version}_x64-setup.exe`
+// GitHub Releases 会把资产名中的空格替换为点号，清单下载地址必须与发布后的资产名一致。
+const releaseAsset = `Pulse.API.Studio_${version}_x64-setup.exe`
 const bundle = path.join(root, 'src-tauri/target/release/bundle/nsis', asset)
 const keyPath = path.join(root, '.workbuddy/updater/tauri.key')
 const passwordPath = path.join(root, '.workbuddy/updater/key.password')
@@ -99,7 +101,7 @@ if (!signature) throw new Error('Signer produced an empty signature')
 
 const tag = `v${version}`
 const notes = opt('--notes', '功能优化与问题修复')
-const url = `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(asset)}`
+const url = `https://github.com/${repo}/releases/download/${tag}/${releaseAsset}`
 const manifest = {
   version,
   notes,
@@ -119,6 +121,7 @@ for (const out of [path.join(root, 'latest.json'), path.join(root, 'release5/lat
 
 const bytes = fs.readFileSync(bundle)
 console.log(`Installer: ${path.relative(root, bundle)} (${bytes.length} bytes)`)
+console.log(`Upload as: ${releaseAsset} (GitHub Releases 将空格转为点号)`)
 console.log(`SHA-256:   ${createHash('sha256').update(bytes).digest('hex')}`)
 console.log(`Pubkey:    ${tauriConf.plugins.updater.pubkey.slice(0, 24)}...`)
 console.log(`Asset URL: ${url}`)

@@ -74,10 +74,10 @@ npm run release -- --repo <owner>/<repo> --notes "本次更新说明"
 # 已构建完成、仅补生成签名与 latest.json 时：node scripts/release.mjs --skip-build
 ```
 
-脚本会执行 `npm run dist`、用 `.workbuddy/updater/tauri.key` 绑定版本签名并写出 `latest.json`（仓库根目录与 `release5/`）。随后手动创建 `v<version>` Release，并上传 `src-tauri/target/release/bundle/nsis/` 下的原始安装包 `Pulse API Studio_<version>_x64-setup.exe` 与 `latest.json`：
+脚本会执行 `npm run dist`、用 `.workbuddy/updater/tauri.key` 绑定版本签名并写出 `latest.json`（仓库根目录与 `release5/`）。随后手动创建 `v<version>` Release，并上传 `src-tauri/target/release/bundle/nsis/` 下的安装包与 `latest.json`：
 
-- 清单里的下载地址按该原始文件名（URL 编码后）生成，**不要改名上传**；
-- 归档用的 `release5/PulseAPIStudio-Setup-<version>.exe` 仅供分发，与清单 URL 不对应。
+- 上传前把 `Pulse API Studio_<version>_x64-setup.exe` 复制/改名为 `Pulse.API.Studio_<version>_x64-setup.exe`：GitHub Releases 会把资产名中的空格替换为点号，`latest.json` 的下载地址按带点文件名生成，**文件名不一致会导致下载 404**；
+- 归档用的 `release5/PulseAPIStudio-Setup-<version>.exe` 仅供本地分发，与清单 URL 不对应。
 
 ## latest.json 格式
 
@@ -91,7 +91,7 @@ npm run release -- --repo <owner>/<repo> --notes "本次更新说明"
   "platforms": {
     "windows-x86_64": {
       "signature": "<minisign 签名，绑定版本号>",
-      "url": "https://github.com/liukunke/Pulse/releases/download/v0.3.0/Pulse%20API%20Studio_0.3.0_x64-setup.exe"
+      "url": "https://github.com/liukunke/Pulse/releases/download/v0.3.0/Pulse.API.Studio_0.3.0_x64-setup.exe"
     }
   }
 }
@@ -107,5 +107,5 @@ npm run release -- --repo <owner>/<repo> --notes "本次更新说明"
 | 已安装旧版本未弹窗 | 确认新版本号更高且 Release 已正式发布（非 Draft / Pre-release）；`releases/latest/download/latest.json` 可直接访问；用户未点过「跳过此版本」且未关闭自动检查；仓库地址与内置 endpoint 一致。 |
 | 提示「更新包签名校验失败」 | 签名私钥与内置公钥不匹配，或 `latest.json` 的 `signature` 与安装包不一致（始终用同一把 `.workbuddy/updater/tauri.key`，不要重新生成密钥）。 |
 | 提示「更新清单中没有适用于当前系统的发行包」 | 清单缺少 `windows-x86_64` 平台键。 |
-| 下载 404 | Release 资产名与清单 URL 不一致（CI 自动生成不会出现；手工上传请保留 NSIS 原始文件名），或仓库为私有。 |
+| 下载 404 | Release 资产名与清单 URL 不一致（GitHub 会把空格替换为点号；CI 自动重命名上传，手工上传请使用 `Pulse.API.Studio_<version>_x64-setup.exe`），或仓库为私有。 |
 | Actions 失败 | 检查两个 Secrets 是否配置且无多余换行、标签与 `package.json` 版本是否一致（工作流会提前校验并输出明确错误）。 |

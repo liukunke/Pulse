@@ -15,6 +15,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # 需要完整标签对象，才能把附注标签说明作为更新日志写入 latest.json
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -60,13 +63,18 @@ jobs:
           TAG="v${VERSION}"
           ASSET="Pulse API Studio_${VERSION}_x64-setup.exe"
           BUNDLE="src-tauri/target/release/bundle/nsis/${ASSET}"
+          # GitHub Releases 会把资产名中的空格替换为点号，因此发布时统一使用带点的文件名，
+          # 并让 latest.json 的下载地址与 Release 中的实际资产名完全一致。
+          RELEASE_ASSET="Pulse.API.Studio_${VERSION}_x64-setup.exe"
+          RELEASE_BUNDLE="src-tauri/target/release/bundle/nsis/${RELEASE_ASSET}"
           if [ ! -f "$BUNDLE" ]; then
             echo "Bundle not found: $BUNDLE" >&2
             exit 1
           fi
+          cp "$BUNDLE" "$RELEASE_BUNDLE"
           npx tauri signer sign --app-version "$VERSION" "$BUNDLE"
           SIGNATURE=$(tr -d '\r\n' < "${BUNDLE}.sig")
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "$ASSET")"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${RELEASE_ASSET}"
           PUB_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           # Prefer the annotated tag message as release notes; fall back to the commit message.
           NOTES=$(git tag -l --format='%(contents)' "$TAG" 2>/dev/null || true)
@@ -84,7 +92,7 @@ jobs:
             }, null, 2) + "\n");
           ' "$VERSION" "$PUB_DATE" "$NOTES" "$SIGNATURE" "$URL"
           cat latest.json
-          echo "ASSET_PATH=$BUNDLE" >> "$GITHUB_ENV"
+          echo "ASSET_PATH=$RELEASE_BUNDLE" >> "$GITHUB_ENV"
           echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release

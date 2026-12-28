@@ -19,7 +19,7 @@
 
 ## 下载与安装
 
-从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载最新安装包 `Pulse API Studio_<version>_x64-setup.exe`，双击按向导安装即可。
+从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载最新安装包 `Pulse.API.Studio_<version>_x64-setup.exe`，双击按向导安装即可。
 
 - 系统要求：Windows 10 / 11 x64，Microsoft Edge WebView2 Runtime（Windows 11 默认内置）。
 - 安装包未做商业代码签名，首次运行时 Windows SmartScreen 可能提示，选择「更多信息 → 仍要运行」。
