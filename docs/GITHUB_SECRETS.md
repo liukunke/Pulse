@@ -14,7 +14,7 @@ Release 工作流 `.github/workflows/release.yml` 需要两个仓库级 Actions 
 - `GITHUB_TOKEN` 由 GitHub Actions 自动注入，无需手动配置；工作流已声明 `permissions: contents: write` 用于创建 Release。
 - `.workbuddy/` 与 `*.key`、`key.password` 已写入 `.gitignore`，不会被提交；推送前可用 `git status --ignored` 确认。
 - 两个值均可从文件**原样**读取后粘贴，不要添加引号、空格或额外换行。
-- 应用内置公钥位于 `src-tauri/tauri.conf.json` → `plugins.updater.pubkey`（对应 `.workbuddy/updater/tauri.key.pub`），CI 使用的私钥必须与这把公钥配对；**不要重新生成密钥对**，否则已安装的 0.2.0 无法验证新安装包。
+- 应用内置公钥位于 `src-tauri/tauri.conf.json` → `plugins.updater.pubkey`（对应 `.workbuddy/updater/tauri.key.pub`），CI 使用的私钥必须与这把公钥配对；**不要重新生成密钥对**，否则已安装的旧版本无法验证新安装包。
 
 ## 方式一：GitHub 网页配置
 
@@ -92,12 +92,12 @@ PY
 ## 配置后验证
 
 ```bash
-# 1. 手动触发发布工作流（或推送 v0.2.0 标签）
+# 1. 手动触发发布工作流（或推送新版本标签，如 v0.3.0）
 gh workflow run release.yml --repo liukunke/Pulse --ref main
 gh run list --repo liukunke/Pulse --workflow release.yml --limit 3
 
 # 2. 等待工作流完成后确认 Release 资产（原始安装包 + latest.json）
-gh release view v0.2.0 --repo liukunke/Pulse
+gh release view v0.3.0 --repo liukunke/Pulse
 
 # 3. 确认更新清单可公开访问且版本、签名、下载地址齐全
 curl -sL https://github.com/liukunke/Pulse/releases/latest/download/latest.json
@@ -116,6 +116,6 @@ curl -sL https://github.com/liukunke/Pulse/releases/latest/download/latest.json
 ## 安全与备份
 
 - **备份**：`.workbuddy/updater/tauri.key` 与 `key.password` 是唯一能把后续版本签给已安装用户的关键文件。请离线备份（密码管理器 / 加密盘），不要只留在开发机上。
-- **丢失后果**：私钥丢失后已安装的 0.2.0 无法验证新安装包，只能让用户手动下载新版本；若必须换密钥，需要生成新密钥对、更新 `tauri.conf.json` 的 `pubkey`、重新打包发布，并通知用户手动升级一次。
+- **丢失后果**：私钥丢失后已安装的旧版本无法验证新安装包，只能让用户手动下载新版本；若必须换密钥，需要生成新密钥对、更新 `tauri.conf.json` 的 `pubkey`、重新打包发布，并通知用户手动升级一次。
 - **泄露处理**：立即停止使用并更换密钥对（同上流程），同时检查 Release 是否被替换；不要试图通过修改历史提交清除已公开的密钥，应视为已泄露。
 - **最小暴露**：只在仓库级配置这两个 Secrets，不要写入 `.env`、脚本、README 或日志；GitHub 不会回显 Secret 明文，`gh secret list` 只显示名称与时间。

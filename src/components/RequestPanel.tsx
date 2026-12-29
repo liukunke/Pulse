@@ -29,7 +29,7 @@ const BODY_MODES: { value: BodyMode; label: string; icon: typeof Braces }[] = [
   { value: 'none', label: 'None', icon: Ban },
   { value: 'json', label: 'JSON', icon: Braces },
   { value: 'text', label: 'Text', icon: Type },
-  { value: 'form', label: 'Form', icon: ListFilter },
+  { value: 'form', label: 'x-www-form-urlencoded', icon: ListFilter },
   { value: 'form-data', label: 'Form Data', icon: FileUp },
 ]
 
@@ -68,6 +68,12 @@ export function RequestPanel({
   const hasBody = mode !== 'ws' && mode !== 'amqp' && !['GET', 'HEAD'].includes(config.method)
   const countRows = (tab: 'params' | 'headers') =>
     config[tab].filter((r) => r.enabled && r.key).length
+  const bodyFieldCount =
+    config.bodyMode === 'form-data'
+      ? config.formData.length
+      : config.bodyMode === 'form'
+        ? config.urlEncodedFields.filter((r) => r.enabled && r.key.trim()).length
+        : 0
   const onUrlChange = (value: string) => {
     // Pasting a ws:// or amqp:// link into an HTTP tab switches the protocol automatically.
     const trimmed = value.trim()
@@ -209,9 +215,9 @@ export function RequestPanel({
                 {countRows(tab)}
               </span>
             )}
-            {tab === 'body' && config.bodyMode === 'form-data' && config.formData.length > 0 && (
+            {tab === 'body' && bodyFieldCount > 0 && (
               <span className="ml-0.5 rounded-full bg-brand/10 px-1.5 py-0.5 text-[9px] text-brand">
-                {config.formData.length}
+                {bodyFieldCount}
               </span>
             )}
             {tab === 'auth' && config.auth.type !== 'none' && (
@@ -304,6 +310,13 @@ export function RequestPanel({
                   <MultipartEditor
                     fields={config.formData}
                     onChange={(formData) => patch({ formData })}
+                  />
+                ) : config.bodyMode === 'form' ? (
+                  <KeyValueEditor
+                    rows={config.urlEncodedFields}
+                    onChange={(urlEncodedFields) => patch({ urlEncodedFields })}
+                    keyPlaceholder="字段名"
+                    valuePlaceholder="值"
                   />
                 ) : (
                   <textarea

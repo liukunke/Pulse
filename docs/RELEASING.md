@@ -1,11 +1,11 @@
 # 发版与自动更新手册
 
-本文说明 Pulse API Studio 当前版本 `v0.2.0` 的发布状态，以及之后如何把新版本发布到 GitHub Releases 并让已安装用户自动收到升级提示。Secrets 的具体取值与配置见 [GITHUB_SECRETS.md](GITHUB_SECRETS.md)。
+本文说明 Pulse API Studio 当前版本 `v0.3.0` 的发布状态，以及之后如何把新版本发布到 GitHub Releases 并让已安装用户自动收到升级提示。Secrets 的具体取值与配置见 [GITHUB_SECRETS.md](GITHUB_SECRETS.md)。
 
 ## 当前版本状态
 
 - 仓库：`https://github.com/liukunke/Pulse`（Public），已配置两个 Actions Secrets（`TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`）。
-- 正式 Release：`v0.2.0`，资产为 `Pulse.API.Studio_0.2.0_x64-setup.exe` 与 `latest.json`。
+- 正式 Release：`v0.3.0`，资产为 `Pulse.API.Studio_0.3.0_x64-setup.exe` 与 `latest.json`。
 - 内置更新清单地址：`https://github.com/liukunke/Pulse/releases/latest/download/latest.json`（写死在 `src-tauri/tauri.conf.json` 的 `plugins.updater.endpoints`）。
 - 之后的新版本统一由 GitHub Actions 构建、签名并发布到该仓库的 Releases，不再使用本地手动发版。
 
@@ -58,17 +58,17 @@ git push --follow-tags
 
 ## latest.json 格式
 
-`latest.json` 遵循 Tauri 静态清单格式，当前 `v0.2.0` 的实际内容如下（新版本由 CI 自动生成）：
+`latest.json` 遵循 Tauri 静态清单格式，当前 `v0.3.0` 的结构如下（新版本由 CI 自动生成）：
 
 ```json
 {
-  "version": "0.2.0",
-  "notes": "Pulse API Studio v0.2.0\n\n- 新增应用内新版本检查与签名升级（启动自动检查、下载进度、跳过此版本、自定义更新源）\n- 新增 SSE 与 WebSocket 调试\n- 新增 RabbitMQ（AMQP 0-9-1）发布、获取与订阅消费调试\n- 新建标签默认空白地址，Form Data 行布局优化\n- 附件响应预览与另存为自动补全扩展名",
-  "pub_date": "2026-12-28T09:17:02Z",
+  "version": "0.3.0",
+  "notes": "Pulse API Studio v0.3.0\n\n- 新增 x-www-form-urlencoded 请求体：键值对逐行编辑、自动百分号编码与 Content-Type 处理，兼容历史原始文本表单\n- 修正更新检查错误提示：区分「无法获取更新清单」与「更新清单中没有适用于当前系统的发行包」",
+  "pub_date": "<UTC 发布时间>",
   "platforms": {
     "windows-x86_64": {
       "signature": "<minisign 签名，绑定版本号>",
-      "url": "https://github.com/liukunke/Pulse/releases/download/v0.2.0/Pulse.API.Studio_0.2.0_x64-setup.exe"
+      "url": "https://github.com/liukunke/Pulse/releases/download/v0.3.0/Pulse.API.Studio_0.3.0_x64-setup.exe"
     }
   }
 }

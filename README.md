@@ -3,7 +3,7 @@
 **轻量级 Postman 风格 API 调试桌面客户端** —— HTTP / SSE / WebSocket / RabbitMQ、多 API 并发压测、AI 分析报告与应用内自动更新，一个安装包约 2.65 MB。
 
 <p>
-  <img alt="version" src="https://img.shields.io/badge/version-0.2.0-2563eb" />
+  <img alt="version" src="https://img.shields.io/badge/version-0.3.0-2563eb" />
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0ea5e9" />
   <img alt="tauri" src="https://img.shields.io/badge/Tauri-2.x-24C8DB" />
   <img alt="react" src="https://img.shields.io/badge/React-18-61DAFB" />
@@ -14,7 +14,7 @@
 
 ## 下载与安装
 
-当前版本 **v0.2.0**：从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载安装包 `Pulse.API.Studio_0.2.0_x64-setup.exe`（约 2.65 MB），双击按向导安装即可。之后所有新版本都会统一发布到 GitHub Releases，沿用同一把签名私钥。
+当前版本 **v0.3.0**：从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载安装包 `Pulse.API.Studio_0.3.0_x64-setup.exe`（约 2.65 MB），双击按向导安装即可。之后所有新版本都会统一发布到 GitHub Releases，沿用同一把签名私钥。
 
 - 系统要求：Windows 10 / 11 x64，Microsoft Edge WebView2 Runtime（Windows 11 默认内置）。
 - 安装包未做商业代码签名，首次运行时 Windows SmartScreen 可能提示，选择「更多信息 → 仍要运行」。
@@ -39,7 +39,8 @@
 ### 请求调试
 
 - **多请求标签页**：同时打开多个请求，独立保留请求配置与响应；支持新建、关闭、双击重命名、未保存标记（`Ctrl/⌘ + T` 新建）。
-- **请求构建**：GET / POST / PUT / PATCH / DELETE / HEAD / OPTIONS；查询参数与请求头逐行启用/停用；Body 支持 None / JSON / Text / Form / Form Data。
+- **请求构建**：GET / POST / PUT / PATCH / DELETE / HEAD / OPTIONS；查询参数与请求头逐行启用/停用；Body 支持 None / JSON / Text / x-www-form-urlencoded / Form Data。
+- **x-www-form-urlencoded 表单**：以键值对逐行编辑、支持逐行启用/停用，由 Rust 后端按标准表单规则自动百分号编码（空格转 `+`、中文与 `&` / `=` / `+` 等特殊字符转义）并设置 `Content-Type: application/x-www-form-urlencoded`；最多 100 个字段、编码后请求体上限 1 MB；历史中旧的原始文本表单请求会自动转换为可编辑行。
 - **请求头快捷下拉**：内置 18 项常用请求头预设（Accept、Content-Type、Authorization、Cache-Control 等），支持输入自动补全、行尾下拉、行下方「快捷添加请求头」、推荐默认值填充、重复添加自动定位与 ↑↓ / Enter / Esc 键盘操作。
 - **Authorization**：No Auth / API Key（Header 或 Query）/ Basic Auth / Bearer Token / JWT Bearer / OAuth 2.0（Token）；鉴权头由 Rust 后端注入。
 - **附件上传（Form Data）**：支持文本字段与多个二进制附件（多选、拖拽），由 Rust 构建 `multipart/form-data` 并自动生成 boundary；单文件上限 20 MB、附件总计上限 32 MB；附件仅用于本次发送，不写入历史或集合，鉴权与查询参数可同时使用。
@@ -116,7 +117,7 @@ cd src-tauri && cargo test --lib
 
 ### 版本号与发布
 
-当前版本 `0.2.0` 已作为正式 Release 发布至 `liukunke/Pulse`。之后发布新版本统一走 GitHub Actions，不再进行本地手动发版：
+当前版本 `0.3.0` 已作为正式 Release 发布至 `liukunke/Pulse`。之后发布新版本统一走 GitHub Actions，不再进行本地手动发版：
 
 ```bash
 # 校验 6 处版本清单是否一致

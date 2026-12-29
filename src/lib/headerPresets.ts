@@ -6,7 +6,8 @@ export interface HeaderPreset {
 
 /** Common HTTP request headers offered in the quick-pick dropdown.
  *  Content-Type presets intentionally exclude multipart/form-data: Form Data
- *  mode generates its own boundary and ignores manual Content-Type headers. */
+ *  mode generates its own boundary, and x-www-form-urlencoded mode percent-encodes
+ *  the body, so both ignore manual Content-Type headers. */
 export const HEADER_PRESETS: HeaderPreset[] = [
   { key: 'Accept', value: 'application/json', description: '可接受的响应类型' },
   { key: 'Accept-Language', value: 'zh-CN,zh;q=0.9', description: '首选响应语言' },

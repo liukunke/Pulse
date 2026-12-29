@@ -67,6 +67,8 @@ export interface RequestConfig {
   headers: KeyValueRow[]
   bodyMode: BodyMode
   body: string
+  /** Key/value rows for `application/x-www-form-urlencoded` bodies. */
+  urlEncodedFields: KeyValueRow[]
   formData: MultipartField[]
   auth: AuthConfig
   /** Defaults to 'http'; 'sse' streams events, 'ws' keeps a WebSocket open, 'amqp' uses RabbitMQ. */
@@ -456,11 +458,21 @@ export const initialRequest = (): RequestConfig => ({
   headers: [],
   bodyMode: 'none',
   body: '',
+  urlEncodedFields: [],
   formData: [],
   auth: emptyAuth(),
   streamMode: 'http',
   mq: defaultMqConfig(),
 })
+
+/** Convert a legacy raw `application/x-www-form-urlencoded` body into editable rows. */
+const parseUrlEncodedBody = (raw: string): KeyValueRow[] => {
+  const rows: KeyValueRow[] = []
+  new URLSearchParams(raw).forEach((value, key) => {
+    rows.push({ id: uid(), key, value, enabled: true })
+  })
+  return rows
+}
 
 export const createCollection = (name: string): Collection => ({
   id: uid(),
@@ -483,7 +495,12 @@ export const normalizeConfig = (raw?: Partial<RequestConfig> | null): RequestCon
   params: Array.isArray(raw?.params) ? raw.params : [],
   headers: Array.isArray(raw?.headers) ? raw.headers : [],
   bodyMode: raw?.bodyMode || 'none',
-  body: raw?.body || '',
+  body: raw?.bodyMode === 'form' && !Array.isArray(raw?.urlEncodedFields) ? '' : raw?.body || '',
+  urlEncodedFields: Array.isArray(raw?.urlEncodedFields)
+    ? raw.urlEncodedFields.map((r) => newRow(r))
+    : raw?.bodyMode === 'form'
+      ? parseUrlEncodedBody(raw?.body || '')
+      : [],
   formData: (Array.isArray(raw?.formData) ? raw.formData : []).map((f) => ({
     ...newMultipartField(f.fieldType === 'file' ? 'file' : 'text', f),
     fieldType: f.fieldType === 'file' ? 'file' : 'text',

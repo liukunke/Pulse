@@ -49,6 +49,8 @@ pub struct RequestConfig {
     pub headers: Vec<KeyValueRow>,
     pub body_mode: String,
     pub body: String,
+    /// Key/value rows for `application/x-www-form-urlencoded` bodies.
+    pub url_encoded_fields: Vec<KeyValueRow>,
     pub form_data: Vec<MultipartField>,
     pub auth: AuthConfig,
     /// "http" (default), "sse" (Server-Sent Events), "ws" (WebSocket) or "amqp" (RabbitMQ).
