@@ -121,6 +121,9 @@ jobs:
           set -euo pipefail
           cp latest.json "$RUNNER_TEMP/latest.json"
           git fetch origin main
+          # Discard the generated manifest in the working tree before switching
+          # branches, otherwise checkout refuses to overwrite the dirty file.
+          git checkout -- latest.json 2>/dev/null || rm -f latest.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B mirror-main FETCH_HEAD
