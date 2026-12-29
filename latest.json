@@ -1,11 +1,11 @@
 {
-  "version": "0.3.1",
-  "notes": "Pulse API Studio v0.3.1：修复检查更新超时；放宽连接/请求超时，新增 raw.githubusercontent.com 备用清单端点，支持在更新设置中配置代理",
-  "pub_date": "2026-12-29T02:05:54Z",
+  "version": "0.4.0",
+  "notes": "Pulse API Studio v0.4.0：新增统一设置面板（整合 AI 模型配置与检查版本更新），历史记录悬浮显示完整请求连接，首次打开检测到新版本自动打开升级提醒",
+  "pub_date": "2026-12-29T02:42:07Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdzFBNVBUV1o2WkExZE82Z2JqNTVtNFJmL2lKMllLblM0cER3US9sQTVseGJhTGtmMWJZM1NNdFh6Wm1KSmhGWGhsY2VQNHZCa2dSejY0Sk9EMEMwN2RFbDV3eXRIU1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTA5OTU0CWZpbGU6UHVsc2UgQVBJIFN0dWRpb18wLjMuMV94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4zLjEKTXhaUTFMZnZ0aktiVHBUNkNyVTZaUnorbXFFa3VKSVlUbW9QbStQSUJkMEFheHp1VzM5N0hXRWpwa0J1VHpzeVByWHVZeFJua1pob2Q1VTU1MU1kQnc9PQo=",
-      "url": "https://github.com/liukunke/Pulse/releases/download/v0.3.1/Pulse.API.Studio_0.3.1_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdzFBNVBUV1o2Wkk1R09FZGVJU1NVclp0azdXQmxmYTNPYTZoNWVhZC83OTdnelREZzFaTHFqdFl2bVp6bDV6YzRETy9rN2xFcTI5SVUvcFlYOVN0QXNuYllMSnpJNEE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTEyMTI2CWZpbGU6UHVsc2UgQVBJIFN0dWRpb18wLjQuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC40LjAKcmhieW43dTdZZTRDR24zdm96Ui9lRHk4WFBPUW9JTUd1Y01wN2t5c05STHJUL2R6TzZ1U3BzUFlBZURjU1RHYk5xSy82VXRKZGZhLzQ4WDdrQTB2QlE9PQo=",
+      "url": "https://github.com/liukunke/Pulse/releases/download/v0.4.0/Pulse.API.Studio_0.4.0_x64-setup.exe"
     }
   }
 }
