@@ -8,7 +8,7 @@
 - 正式 Release：`v0.3.1`，资产为 `Pulse.API.Studio_0.3.1_x64-setup.exe` 与 `latest.json`。
 - 内置更新清单端点（按顺序回退，写在 `src-tauri/tauri.conf.json` 的 `plugins.updater.endpoints`）：
   1. `https://github.com/liukunke/Pulse/releases/latest/download/latest.json`（Release 资产，权威来源）
-  2. `https://raw.githubusercontent.com/liukunke/Pulse/main/latest.json`（CI 同步到 `main` 根目录的镜像，用于绕开 Release 资产重定向超时）
+  2. `https://raw.githubusercontent.com/liukunke/Pulse/main/latest.json`（CI 同步到 `main` 根目录的镜像，用于绕开 Release 资产重定向超时；`raw.githubusercontent.com` 的 CDN 缓存为 `max-age=300`，镜像更新最多约 5 分钟后生效）
 - 之后的新版本统一由 GitHub Actions 构建、签名并发布到该仓库的 Releases，不再使用本地手动发版。
 
 ## 自动更新如何触发
