@@ -1,6 +1,6 @@
 {
   "name": "pulse-api-studio",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "A lightweight Postman-like desktop HTTP client built with Tauri 2 + React",
   "type": "module",
