@@ -1,4 +1,4 @@
-import { Search, Trash2, Clock3, Zap, X, Folder, FolderOpen, ChevronDown, ChevronRight, Plus, Pencil, Check, Layers, Activity, Sparkles } from 'lucide-react'
+import { Search, Trash2, Clock3, Zap, X, Folder, FolderOpen, ChevronDown, ChevronRight, Plus, Pencil, Check, Layers, Activity, Settings } from 'lucide-react'
 import { useState } from 'react'
 import type { Collection, HistoryEntry, SavedRequest } from '../types'
 import { formatTime, formatDuration, methodTone } from '../lib/format'
@@ -14,14 +14,19 @@ interface SidebarProps {
   onOpenLoadTest: () => void
   onExitLoadTest: () => void
   loadTestActive: boolean
-  onOpenAiConfig: () => void
+  onOpenSettings: () => void
   aiConfigured: boolean
   version: string
-  onCheckUpdate: () => void
   updateAvailable: boolean
 }
 
 type TopView = 'collections' | 'history'
+
+interface HoverUrl {
+  method: string
+  url: string
+  top: number
+}
 
 export function Sidebar({
   history,
@@ -34,13 +39,13 @@ export function Sidebar({
   onOpenLoadTest,
   onExitLoadTest,
   loadTestActive,
-  onOpenAiConfig,
+  onOpenSettings,
   aiConfigured,
   version,
-  onCheckUpdate,
   updateAvailable,
 }: SidebarProps) {
   const [view, setView] = useState<TopView>('collections')
+  const [hoverUrl, setHoverUrl] = useState<HoverUrl | null>(null)
   const [query, setQuery] = useState('')
   const [confirmClear, setConfirmClear] = useState(false)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
@@ -232,7 +237,7 @@ export function Sidebar({
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3" onScroll={() => setHoverUrl(null)}>
             {history.length === 0 ? (
               <div className="mx-2 mt-6 rounded-xl border border-dashed border-subtle px-4 py-8 text-center">
                 <Clock3 size={20} className="mx-auto mb-2 text-mid/60" strokeWidth={1.6} />
@@ -246,7 +251,26 @@ export function Sidebar({
                 {filteredHistory.map((entry) => (
                   <button
                     key={entry.id}
-                    onClick={() => onSelectHistory(entry)}
+                    onClick={() => {
+                      setHoverUrl(null)
+                      onSelectHistory(entry)
+                    }}
+                    title={`${entry.config.method} ${entry.config.url}`}
+                    onMouseEnter={(e) =>
+                      setHoverUrl({
+                        method: entry.config.method,
+                        url: entry.config.url,
+                        top: Math.min(Math.max(12, e.clientY - 36), Math.max(12, window.innerHeight - 150)),
+                      })
+                    }
+                    onMouseMove={(e) =>
+                      setHoverUrl((prev) =>
+                        prev && prev.url === entry.config.url
+                          ? { ...prev, top: Math.min(Math.max(12, e.clientY - 36), Math.max(12, window.innerHeight - 150)) }
+                          : prev
+                      )
+                    }
+                    onMouseLeave={() => setHoverUrl(null)}
                     className="group flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white active:scale-[0.99]"
                   >
                     <MethodTag method={entry.config.method} />
@@ -272,26 +296,33 @@ export function Sidebar({
         </>
       )}
 
-      <div className="flex h-9 shrink-0 items-center justify-between border-t border-subtle px-4 text-[10px] text-mid">
+      <div className="h-9 shrink-0 border-t border-subtle px-2">
         <button
-          onClick={onOpenAiConfig}
-          title="配置 OpenAPI 兼容大模型（Local · 数据仅存于本机）"
-          className="flex items-center gap-1.5 rounded px-1 py-0.5 transition-colors hover:bg-subtle hover:text-ink"
+          onClick={onOpenSettings}
+          title="设置：AI 模型配置与版本更新"
+          aria-label="打开设置"
+          className="flex h-full w-full items-center gap-1.5 rounded px-2 text-[11px] text-mid transition-colors hover:bg-subtle hover:text-ink"
         >
-          <Sparkles size={11} className={aiConfigured ? 'text-brand' : ''} />
-          <span>AI 模型配置</span>
-          {aiConfigured && <span className="size-1.5 rounded-full bg-emerald-500" />}
-        </button>
-        <button
-          onClick={onCheckUpdate}
-          title="检查新版本并升级"
-          aria-label="检查更新"
-          className="flex items-center gap-1 rounded px-1 py-0.5 font-mono transition-colors hover:bg-subtle hover:text-ink"
-        >
-          {updateAvailable && <span className="size-1.5 rounded-full bg-emerald-500" title="发现新版本" />}
-          v{version}
+          <Settings size={12} strokeWidth={1.8} />
+          <span>设置</span>
+          {aiConfigured && <span className="size-1.5 rounded-full bg-emerald-500" title="AI 模型已配置" />}
+          {updateAvailable && <span className="size-1.5 rounded-full bg-brand" title="发现新版本" />}
+          <span className="ml-auto font-mono text-[10px]">v{version}</span>
         </button>
       </div>
+
+      {hoverUrl && (
+        <div
+          className="pointer-events-none fixed left-[280px] z-[60] max-w-[min(520px,calc(100vw-300px))] rounded-lg border border-subtle bg-ink px-3 py-2 text-[11px] text-[#faf9f5] shadow-xl"
+          style={{ top: hoverUrl.top }}
+        >
+          <div className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-white/55">完整请求连接</div>
+          <div className="break-all font-mono leading-relaxed">
+            <span className="mr-1.5 font-bold text-brand">{hoverUrl.method}</span>
+            {hoverUrl.url}
+          </div>
+        </div>
+      )}
     </aside>
   )
 }

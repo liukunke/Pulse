@@ -3,7 +3,7 @@
 **轻量级 Postman 风格 API 调试桌面客户端** —— HTTP / SSE / WebSocket / RabbitMQ、多 API 并发压测、AI 分析报告与应用内自动更新，一个安装包约 2.65 MB。
 
 <p>
-  <img alt="version" src="https://img.shields.io/badge/version-0.3.1-2563eb" />
+  <img alt="version" src="https://img.shields.io/badge/version-0.4.0-2563eb" />
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0ea5e9" />
   <img alt="tauri" src="https://img.shields.io/badge/Tauri-2.x-24C8DB" />
   <img alt="react" src="https://img.shields.io/badge/React-18-61DAFB" />
@@ -14,23 +14,23 @@
 
 ## 下载与安装
 
-当前版本 **v0.3.1**：从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载安装包 `Pulse.API.Studio_0.3.1_x64-setup.exe`（约 2.65 MB），双击按向导安装即可。之后所有新版本都会统一发布到 GitHub Releases，沿用同一把签名私钥。
+当前版本 **v0.4.0**：从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载安装包 `Pulse.API.Studio_0.4.0_x64-setup.exe`（约 2.65 MB），双击按向导安装即可。之后所有新版本都会统一发布到 GitHub Releases，沿用同一把签名私钥。
 
 - 系统要求：Windows 10 / 11 x64，Microsoft Edge WebView2 Runtime（Windows 11 默认内置）。
 - 安装包未做商业代码签名，首次运行时 Windows SmartScreen 可能提示，选择「更多信息 → 仍要运行」。
 - 安装包与 `latest.json` 由 GitHub Actions 在 Windows 上构建并使用项目私钥签名，应用只接受与内置公钥匹配的更新包。
-- 若早期安装的 0.2.0 仍指向已废弃的更新地址，检查更新会提示「无法获取更新清单」：可在「检查更新 → 更新设置」中把更新地址填为 `https://github.com/liukunke/Pulse/releases/latest/download/latest.json`（后续新版本即可自动升级），或直接下载上方安装包覆盖安装。
+- 若早期安装的 0.2.0 仍指向已废弃的更新地址，检查更新会提示「无法获取更新清单」：可在「设置 → 检查版本更新 → 更新源与代理」中把更新地址填为 `https://github.com/liukunke/Pulse/releases/latest/download/latest.json`（后续新版本即可自动升级），或直接下载上方安装包覆盖安装。
 
 ## 自动更新
 
-应用启动约 3 秒后自动读取 [latest.json](https://github.com/liukunke/Pulse/releases/latest/download/latest.json) 检查版本，也可在侧边栏底部版本号或欢迎页手动检查：
+应用启动约 3 秒后自动读取 [latest.json](https://github.com/liukunke/Pulse/releases/latest/download/latest.json) 检查版本；首次打开时若发现新版本，会自动打开设置中的升级提醒。也可随时从侧边栏底部或欢迎页进入「设置 → 检查版本更新」手动检查：
 
-1. 仅当清单中的 `version` **高于**当前版本时弹出更新窗口，展示版本号、发布日期与 Markdown 更新说明；
+1. 仅当清单中的 `version` **高于**当前版本时弹出升级提醒，展示版本号、发布日期与 Markdown 更新说明；
 2. 点击「立即升级」后下载安装包并显示进度，下载完成后按 minisign 公钥验签（签名绑定版本号，验签失败或降级均会被拒绝）；
 3. 以 NSIS `passive` 模式静默覆盖安装，完成后应用自动重启；
 4. 支持「跳过此版本」、关闭自动检查，以及自定义 `latest.json` 更新源（同样强制验签）。
 
-> 自动更新依次尝试 GitHub Releases 清单与仓库根目录的 `raw.githubusercontent.com` 镜像（单端点 30 秒、总上限 75 秒；安装包下载 180 秒），两端点均由 CI 同步生成并强制验签。若浏览器能下载而应用仍超时，通常是代理不一致，可在「检查更新 → 更新设置」中填写浏览器所用的 HTTP/HTTPS 代理地址，或改填可访问的 `latest.json` 清单地址。
+> 自动更新依次尝试 GitHub Releases 清单与仓库根目录的 `raw.githubusercontent.com` 镜像（单端点 30 秒、总上限 75 秒；安装包下载 180 秒），两端点均由 CI 同步生成并强制验签。若浏览器能下载而应用仍超时，通常是代理不一致，可在「设置 → 检查版本更新 → 更新源与代理」中填写浏览器所用的 HTTP/HTTPS 代理地址，或改填可访问的 `latest.json` 清单地址。
 >
 > 若提示「更新清单中没有适用于当前系统的发行包」，说明清单缺少 `windows-x86_64` 条目；若提示「无法获取更新清单」，通常是网络不可达、更新地址指向已废弃仓库，或 GitHub Release 尚未正式发布。
 
@@ -50,7 +50,8 @@
 ### 集合、历史与界面
 
 - **集合与分组**：侧边栏「集合」视图，新建分组、保存请求、重命名/删除；点击已保存请求在新标签页打开；数据本地持久化。
-- **请求历史**：本地持久化，支持搜索、点击回填、清空；鉴权凭据在历史中脱敏保存。
+- **请求历史**：本地持久化，支持搜索、点击回填、清空；鉴权凭据在历史中脱敏保存；鼠标悬浮历史条目时显示完整请求方法与被截断的完整请求连接（含协议、查询参数）。
+- **统一设置**：侧边栏底部与欢迎页的「设置」入口整合「AI 模型配置」与「检查版本更新」两个分页，包含更新源/代理配置、自动检查开关与跳过版本管理。
 - **启动欢迎页**：默认不创建请求标签，由用户点击「新建请求」或「打开压力测试」开始；新建标签地址栏默认空白，地址为空时发送按钮禁用。
 - **行布局与配色**：参数 / 请求头 / Form Data 默认显示一行空行，添加按钮紧跟数据行下方；请求方法下拉与侧边栏、标签页使用统一的颜色标识（GET 绿 / POST 橙 / PUT 蓝 / PATCH 紫 / DELETE 红 / HEAD 青 / OPTIONS 灰）。
 - **快捷键**：`Ctrl / ⌘ + Enter` 发送或连接、`Ctrl / ⌘ + S` 保存、`Ctrl / ⌘ + T` 新建标签。
@@ -117,7 +118,7 @@ cd src-tauri && cargo test --lib
 
 ### 版本号与发布
 
-当前版本 `0.3.1` 已作为正式 Release 发布至 `liukunke/Pulse`。之后发布新版本统一走 GitHub Actions，不再进行本地手动发版：
+当前版本 `0.4.0` 已作为正式 Release 发布至 `liukunke/Pulse`。之后发布新版本统一走 GitHub Actions，不再进行本地手动发版：
 
 ```bash
 # 校验 6 处版本清单是否一致

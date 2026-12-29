@@ -41,6 +41,8 @@ interface UpdateDialogProps {
   onInstall: () => void
   onSkip: () => void
   onSaveSettings: (next: UpdateConfig) => Promise<void>
+  /** Render inline inside SettingsDialog without its own modal backdrop/header. */
+  embedded?: boolean
 }
 
 /** Modal for inspecting release notes, downloading signed updates and configuring the feed. */
@@ -57,6 +59,7 @@ export function UpdateDialog({
   onInstall,
   onSkip,
   onSaveSettings,
+  embedded = false,
 }: UpdateDialogProps) {
   const [showSettings, setShowSettings] = useState(false)
   const [draft, setDraft] = useState<UpdateConfig>(settings)
@@ -91,43 +94,58 @@ export function UpdateDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/35 px-4 py-6 backdrop-blur-[2px]"
+      className={embedded ? 'flex min-h-0 flex-1 flex-col' : 'fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/35 px-4 py-6 backdrop-blur-[2px]'}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !busy) onClose()
+        if (!embedded && e.target === e.currentTarget && !busy) onClose()
       }}
     >
       <div
         role="dialog"
         aria-label="检查更新"
-        className="flex max-h-[85vh] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-[0_18px_60px_#14141326]"
+        className={embedded ? 'flex min-h-0 flex-1 flex-col' : 'flex max-h-[85vh] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl border border-subtle bg-surface shadow-[0_18px_60px_#14141326]'}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-subtle px-5 py-4">
-          <div className="flex items-center gap-2">
-            <Sparkles size={16} strokeWidth={1.8} className="text-brand" />
-            <h2 className="text-sm font-semibold text-ink">检查更新</h2>
-            <span className="rounded bg-[#faf9f5] px-1.5 py-0.5 font-mono text-[10px] text-mid">
-              当前 v{currentVersion}
+        {embedded ? (
+          <div className="flex shrink-0 items-center justify-between border-b border-subtle px-5 py-2">
+            <span className="text-[11px] text-mid">
+              当前版本 <span className="font-mono text-ink">v{currentVersion}</span>
             </span>
-          </div>
-          <div className="flex items-center gap-1">
             <button
               onClick={toggleSettings}
-              title="更新源设置"
-              aria-label="更新源设置"
-              className="rounded-md p-1.5 text-mid transition-colors hover:bg-subtle hover:text-ink"
+              title="更新源与代理设置"
+              className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-mid transition-colors hover:bg-subtle hover:text-ink"
             >
-              <Settings2 size={15} strokeWidth={1.8} />
-            </button>
-            <button
-              onClick={onClose}
-              disabled={busy}
-              aria-label="关闭更新窗口"
-              className="rounded-md p-1.5 text-mid transition-colors hover:bg-subtle hover:text-ink disabled:opacity-40"
-            >
-              <X size={15} strokeWidth={1.8} />
+              <Settings2 size={13} strokeWidth={1.8} /> 更新源与代理
             </button>
           </div>
-        </div>
+        ) : (
+          <div className="flex shrink-0 items-center justify-between border-b border-subtle px-5 py-4">
+            <div className="flex items-center gap-2">
+              <Sparkles size={16} strokeWidth={1.8} className="text-brand" />
+              <h2 className="text-sm font-semibold text-ink">检查更新</h2>
+              <span className="rounded bg-[#faf9f5] px-1.5 py-0.5 font-mono text-[10px] text-mid">
+                当前 v{currentVersion}
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={toggleSettings}
+                title="更新源设置"
+                aria-label="更新源设置"
+                className="rounded-md p-1.5 text-mid transition-colors hover:bg-subtle hover:text-ink"
+              >
+                <Settings2 size={15} strokeWidth={1.8} />
+              </button>
+              <button
+                onClick={onClose}
+                disabled={busy}
+                aria-label="关闭更新窗口"
+                className="rounded-md p-1.5 text-mid transition-colors hover:bg-subtle hover:text-ink disabled:opacity-40"
+              >
+                <X size={15} strokeWidth={1.8} />
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {showSettings && (
@@ -179,6 +197,24 @@ export function UpdateDialog({
                   </span>
                 )}
               </div>
+            </div>
+          )}
+
+          {status === 'idle' && (
+            <div className="flex flex-col items-center gap-3 py-8 text-center">
+              <RefreshCw size={22} strokeWidth={1.8} className="text-mid" />
+              <div>
+                <p className="text-sm font-medium text-ink">检查新版本</p>
+                <p className="mt-1 text-[11px] text-mid">
+                  当前版本 <span className="font-mono text-ink">v{currentVersion}</span>，点击下方按钮从 GitHub Releases 检查更新
+                </p>
+              </div>
+              <button
+                onClick={onCheck}
+                className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
+              >
+                <RefreshCw size={13} strokeWidth={1.8} /> 检查更新
+              </button>
             </div>
           )}
 

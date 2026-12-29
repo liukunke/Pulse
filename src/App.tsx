@@ -8,8 +8,8 @@ import { TabBar } from './components/TabBar'
 import { SaveDialog } from './components/SaveDialog'
 import { Welcome } from './components/Welcome'
 import { LoadTestPanel } from './components/LoadTestPanel'
-import { AiConfigDialog } from './components/AiConfigDialog'
-import { UpdateDialog, type UpdateStatus } from './components/UpdateDialog'
+import { SettingsDialog, type SettingsTab } from './components/SettingsDialog'
+import { type UpdateStatus } from './components/UpdateDialog'
 import { bridge, listenMqEvents, listenStreamEvents, listenUpdateProgress } from './lib/bridge'
 import {
   defaultUpdateConfig,
@@ -57,12 +57,12 @@ export default function App() {
   const [activeId, setActiveId] = useState('')
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [collections, setCollections] = useState<Collection[]>([])
-  const [version, setVersion] = useState('0.2.0')
+  const [version, setVersion] = useState('0.3.1')
   const [saveOpen, setSaveOpen] = useState(false)
   const [loadTestOpen, setLoadTestOpen] = useState(false)
   const [aiConfig, setAiConfig] = useState<AiConfig>(defaultAiConfig())
-  const [aiConfigOpen, setAiConfigOpen] = useState(false)
-  const [updateOpen, setUpdateOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('ai')
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>('idle')
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
   const [updateProgress, setUpdateProgress] = useState<UpdateProgress | null>(null)
@@ -73,6 +73,13 @@ export default function App() {
 
   const active = tabs.find((t) => t.id === activeId)
   const activeMode = active ? active.config.streamMode || 'http' : 'http'
+
+  const openSettings = useCallback((tab: SettingsTab = 'ai') => {
+    setSettingsTab(tab)
+    setSettingsOpen(true)
+  }, [])
+  const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const autoPromptShownRef = useRef(false)
 
   const updateTab = useCallback((id: string, patch: Partial<RequestTabState>) => {
     setTabs((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)))
@@ -130,7 +137,7 @@ export default function App() {
       const cfg = opts?.settings ?? updateSettingsRef.current
       const silent = Boolean(opts?.silent)
       if (!silent) {
-        setUpdateOpen(true)
+        openSettings('update')
         setUpdateStatus('checking')
         setUpdateError('')
       }
@@ -145,9 +152,11 @@ export default function App() {
         setUpdateInfo(info)
         if (silent && isUpdateSkipped(cfg, info.version)) return
         setUpdateAvailable(true)
-        if (!silent || !isUpdateSkipped(cfg, info.version)) {
-          setUpdateOpen(true)
-          setUpdateStatus('available')
+        setUpdateStatus('available')
+        // On first launch auto-check, open the update reminder once per app session.
+        if (!silent || !autoPromptShownRef.current) {
+          autoPromptShownRef.current = true
+          openSettings('update')
         }
       } catch (e) {
         if (!silent) {
@@ -156,7 +165,7 @@ export default function App() {
         }
       }
     },
-    []
+    [openSettings]
   )
 
   const installUpdate = useCallback(async () => {
@@ -177,23 +186,24 @@ export default function App() {
     updateSettingsRef.current = next
     setUpdateSettings(next)
     setUpdateAvailable(false)
-    setUpdateOpen(false)
+    setUpdateStatus('uptodate')
+    closeSettings()
     try {
       await bridge.saveUpdateSettings(next)
     } catch {
       // Ignore persistence failure; skip applies to this session.
     }
-  }, [updateInfo])
+  }, [updateInfo, closeSettings])
 
   const saveUpdateSettings = useCallback(
     async (next: UpdateConfig) => {
       await bridge.saveUpdateSettings(next)
       updateSettingsRef.current = next
       setUpdateSettings(next)
-      setUpdateOpen(true)
+      openSettings('update')
       void checkForUpdate({ settings: next })
     },
-    [checkForUpdate]
+    [checkForUpdate, openSettings]
   )
 
   useEffect(() => {
@@ -497,14 +507,14 @@ export default function App() {
   // ---- Keyboard shortcuts ----------------------------------------------
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || loadTestOpen || aiConfigOpen) return
+      if (!(e.ctrlKey || e.metaKey) || loadTestOpen || settingsOpen) return
       if (e.key === 'Enter') { e.preventDefault(); send() }
       else if (e.key.toLowerCase() === 's') { e.preventDefault(); if (active) setSaveOpen(true) }
       else if (e.key.toLowerCase() === 't') { e.preventDefault(); addTab() }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [send, addTab, active, loadTestOpen, aiConfigOpen])
+  }, [send, addTab, active, loadTestOpen, settingsOpen])
 
   // ---- Tab operations ---------------------------------------------------
   const closeTab = (id: string) => {
@@ -590,10 +600,9 @@ export default function App() {
           onOpenLoadTest={() => setLoadTestOpen(true)}
           onExitLoadTest={() => setLoadTestOpen(false)}
           loadTestActive={loadTestOpen}
-          onOpenAiConfig={() => setAiConfigOpen(true)}
+          onOpenSettings={() => openSettings(updateAvailable ? 'update' : 'ai')}
           aiConfigured={Boolean(aiConfig.apiKey.trim())}
           version={version}
-          onCheckUpdate={() => void checkForUpdate()}
           updateAvailable={updateAvailable}
         />
         <main className="flex min-w-0 flex-1 flex-col">
@@ -602,7 +611,7 @@ export default function App() {
               collections={collections}
               tabs={tabs}
               aiConfig={aiConfig}
-              onOpenAiConfig={() => setAiConfigOpen(true)}
+              onOpenAiConfig={() => openSettings('ai')}
               onClose={() => setLoadTestOpen(false)}
             />
           ) : active ? (
@@ -657,33 +666,32 @@ export default function App() {
               collectionCount={collections.length}
               requestCount={collections.reduce((sum, c) => sum + c.requests.length, 0)}
               version={version}
-              onCheckUpdate={() => void checkForUpdate()}
+              onOpenSettings={() => openSettings(updateAvailable ? 'update' : 'ai')}
               updateAvailable={updateAvailable}
             />
           )}
         </main>
       </div>
 
-      <AiConfigDialog
-        open={aiConfigOpen}
-        config={aiConfig}
-        onClose={() => setAiConfigOpen(false)}
-        onSave={setAiConfig}
-      />
-
-      <UpdateDialog
-        open={updateOpen}
+      <SettingsDialog
+        open={settingsOpen}
+        tab={settingsTab}
+        onTabChange={setSettingsTab}
+        onClose={closeSettings}
+        aiConfig={aiConfig}
+        onSaveAiConfig={setAiConfig}
+        aiConfigured={Boolean(aiConfig.apiKey.trim())}
         currentVersion={version}
-        info={updateInfo}
-        status={updateStatus}
-        progress={updateProgress}
-        error={updateError}
-        settings={updateSettings}
-        onClose={() => setUpdateOpen(false)}
-        onCheck={() => void checkForUpdate()}
-        onInstall={() => void installUpdate()}
-        onSkip={() => void skipUpdate()}
-        onSaveSettings={saveUpdateSettings}
+        updateInfo={updateInfo}
+        updateStatus={updateStatus}
+        updateProgress={updateProgress}
+        updateError={updateError}
+        updateSettings={updateSettings}
+        updateAvailable={updateAvailable}
+        onCheckUpdate={() => void checkForUpdate()}
+        onInstallUpdate={() => void installUpdate()}
+        onSkipUpdate={() => void skipUpdate()}
+        onSaveUpdateSettings={saveUpdateSettings}
       />
 
       {active && !loadTestOpen && (

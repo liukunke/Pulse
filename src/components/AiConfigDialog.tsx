@@ -8,6 +8,8 @@ interface AiConfigDialogProps {
   config: AiConfig
   onClose: () => void
   onSave: (config: AiConfig) => void
+  /** Render inline inside SettingsDialog without its own modal backdrop/header. */
+  embedded?: boolean
 }
 
 const PRESETS = [
@@ -18,7 +20,7 @@ const PRESETS = [
   { label: 'Ollama 本地', baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b' },
 ]
 
-export function AiConfigDialog({ open, config, onClose, onSave }: AiConfigDialogProps) {
+export function AiConfigDialog({ open, config, onClose, onSave, embedded = false }: AiConfigDialogProps) {
   const [draft, setDraft] = useState<AiConfig>(config)
   const [showKey, setShowKey] = useState(false)
   const [testing, setTesting] = useState(false)
@@ -69,17 +71,19 @@ export function AiConfigDialog({ open, config, onClose, onSave }: AiConfigDialog
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4 backdrop-blur-[2px]">
-      <div className="max-h-[90vh] w-[540px] overflow-y-auto rounded-2xl border border-subtle bg-surface p-5 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles size={16} className="text-brand" />
-            <h2 className="text-sm font-semibold text-ink">AI 分析模型配置（OpenAPI 兼容）</h2>
+    <div className={embedded ? 'min-h-0 flex-1 overflow-y-auto' : 'fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4 backdrop-blur-[2px]'}>
+      <div className={embedded ? '' : 'max-h-[90vh] w-[540px] overflow-y-auto rounded-2xl border border-subtle bg-surface p-5 shadow-2xl'}>
+        {!embedded && (
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles size={16} className="text-brand" />
+              <h2 className="text-sm font-semibold text-ink">AI 分析模型配置（OpenAPI 兼容）</h2>
+            </div>
+            <button onClick={onClose} className="rounded p-1 text-mid hover:bg-subtle">
+              <X size={15} />
+            </button>
           </div>
-          <button onClick={onClose} className="rounded p-1 text-mid hover:bg-subtle">
-            <X size={15} />
-          </button>
-        </div>
+        )}
 
         <p className="mb-4 rounded-lg border border-subtle bg-[#faf9f5] px-3 py-2 text-[11px] leading-relaxed text-mid">
           支持任何提供 <span className="font-mono text-ink">/chat/completions</span> 的 OpenAPI 兼容服务。

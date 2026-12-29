@@ -1,4 +1,4 @@
-import { Plus, ArrowRight, Zap, Clock3, Layers, Activity, RefreshCw } from 'lucide-react'
+import { Plus, ArrowRight, Zap, Clock3, Layers, Activity, Settings } from 'lucide-react'
 
 interface WelcomeProps {
   onNew: () => void
@@ -7,7 +7,7 @@ interface WelcomeProps {
   collectionCount: number
   requestCount: number
   version: string
-  onCheckUpdate: () => void
+  onOpenSettings: () => void
   updateAvailable: boolean
 }
 
@@ -18,7 +18,7 @@ export function Welcome({
   collectionCount,
   requestCount,
   version,
-  onCheckUpdate,
+  onOpenSettings,
   updateAvailable,
 }: WelcomeProps) {
   return (
@@ -79,12 +79,12 @@ export function Welcome({
           </p>
           <div className="mt-3 flex justify-center border-t border-subtle pt-3">
             <button
-              onClick={onCheckUpdate}
-              aria-label="检查更新"
+              onClick={onOpenSettings}
+              aria-label="打开设置"
               className="flex items-center gap-1.5 rounded px-2 py-1 text-[11px] text-mid transition-colors hover:bg-subtle hover:text-ink"
             >
-              <RefreshCw size={11} strokeWidth={1.8} />
-              检查更新 · v{version}
+              <Settings size={11} strokeWidth={1.8} />
+              设置 · v{version}
               {updateAvailable && <span className="size-1.5 rounded-full bg-emerald-500" title="发现新版本" />}
             </button>
           </div>
