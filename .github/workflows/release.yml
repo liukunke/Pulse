@@ -110,3 +110,23 @@ jobs:
           files: |
             ${{ env.ASSET_PATH }}
             latest.json
+
+      # Mirror the signed manifest to main so clients can fall back to
+      # raw.githubusercontent.com when release-assets.githubusercontent.com is slow.
+      - name: Mirror latest.json to main branch
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cp latest.json "$RUNNER_TEMP/latest.json"
+          git fetch origin main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B mirror-main FETCH_HEAD
+          cp "$RUNNER_TEMP/latest.json" latest.json
+          if ! git diff --quiet -- latest.json; then
+            git add latest.json
+            git commit -m "chore: 同步 v${APP_VERSION} 更新清单镜像"
+            git push origin mirror-main:main
+          fi

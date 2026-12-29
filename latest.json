@@ -1,11 +1,11 @@
 {
-  "version": "0.2.0",
-  "notes": "Pulse API Studio v0.2.0\n\n- 新增应用内新版本检查与签名升级（启动自动检查、下载进度、跳过此版本、自定义更新源）\n- 新增 SSE 与 WebSocket 调试\n- 新增 RabbitMQ（AMQP 0-9-1）发布、获取与订阅消费调试\n- 新建标签默认空白地址，Form Data 行布局优化\n- 附件响应预览与另存为自动补全扩展名",
-  "pub_date": "2026-12-28T09:17:02Z",
+  "version": "0.3.0",
+  "notes": "Pulse API Studio v0.3.0\n\n- 新增 x-www-form-urlencoded 请求体：键值对逐行编辑、自动百分号编码与 Content-Type 处理，兼容历史原始文本表单\n- 修正更新检查错误提示：区分「无法获取更新清单」与「更新清单中没有适用于当前系统的发行包」",
+  "pub_date": "2026-12-29T01:32:47Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdzFBNVBUV1o2WkdaamROK2xZc3Mzd21yM0xRcXdab05va1BqSmZtaFloNmdEZGU2MEJjaWIwRFN5aWxzNHg5aHZnZDEvVWZVcE5lZWEzbVozdTBXOGFoeXQ3Y1pqQ1FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ5NDIyCWZpbGU6UHVsc2UgQVBJIFN0dWRpb18wLjIuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4yLjAKY1lhaVhXYk54WVUvMVBMeGk2c1JOK0dUZGRoQ1FxZ0s1a3NGV0VibDZDZ1A4SUxpYlRaNmJaa0lKUHNEQk9LVW5LMHEvZUxYRUwzZWtUWHZ1OTZOQ1E9PQo=",
-      "url": "https://github.com/liukunke/Pulse/releases/download/v0.2.0/Pulse.API.Studio_0.2.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdzFBNVBUV1o2WkZJcHdRai91MUxIMnpsdnZ6TldxazFxM3QwRWg0TUdJc2Q1R1pZa215cHg5SGM2S2dpUXVmRUIvY2syeTN1YTAwL3RGMXdTYW1wN2h2WnZFSFIvK1E4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTA3OTY3CWZpbGU6UHVsc2UgQVBJIFN0dWRpb18wLjMuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4zLjAKaGY2OXZzeTJxSi92Tyt3M1ZpRGV4WGI0RkI4dDZid0QxQ0JYdkpIMFpRcUwxUnV6SjNIRytLaVFaSExSNkx6dS9GWHJHaDJSYUtrL3M4djdUUURkQ3c9PQo=",
+      "url": "https://github.com/liukunke/Pulse/releases/download/v0.3.0/Pulse.API.Studio_0.3.0_x64-setup.exe"
     }
   }
 }

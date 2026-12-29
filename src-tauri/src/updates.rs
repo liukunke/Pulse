@@ -22,15 +22,25 @@ use crate::commands::{read_json_object, write_json_object};
 
 const UPDATE_CONFIG_FILE: &str = "update_config.json";
 const UPDATE_PROGRESS_EVENT: &str = "update-progress";
-const CHECK_TIMEOUT_SECS: u64 = 15;
+/// Per-request timeout for fetching the update manifest (one endpoint attempt).
+const CHECK_REQUEST_TIMEOUT_SECS: u64 = 30;
+/// Total budget for `updater.check()`, leaving room for fallback endpoints.
+const CHECK_TOTAL_TIMEOUT_SECS: u64 = 75;
+/// Timeout for downloading the installer; slow links need more time than a manifest fetch.
+const DOWNLOAD_TIMEOUT_SECS: u64 = 180;
+const CONNECT_TIMEOUT_SECS: u64 = 12;
+const TIMEOUT_HINT: &str =
+    "检查更新超时，请检查网络后重试；若浏览器可下载，可在更新设置中填写代理地址或自定义更新清单地址";
 
 /// Persisted user preferences for update checks.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct UpdateConfig {
     pub auto_check: bool,
-    /// Empty string means use the endpoint from `tauri.conf.json` (GitHub Releases).
+    /// Empty string means use the endpoints from `tauri.conf.json` (GitHub Releases + mirror).
     pub endpoint: String,
+    /// Optional HTTP/HTTPS proxy for update requests; empty uses system proxy settings.
+    pub proxy: String,
     pub skipped_version: String,
 }
 
@@ -39,6 +49,7 @@ impl Default for UpdateConfig {
         Self {
             auto_check: true,
             endpoint: String::new(),
+            proxy: String::new(),
             skipped_version: String::new(),
         }
     }
@@ -83,6 +94,40 @@ pub(crate) fn normalize_endpoint(raw: &str) -> Result<String, String> {
     Ok(trimmed.to_string())
 }
 
+/// Validate an optional HTTP/HTTPS proxy URL for update requests.
+pub(crate) fn normalize_proxy(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(String::new());
+    }
+    let parsed = Url::parse(trimmed).map_err(|_| "代理地址不是有效的 URL".to_string())?;
+    if parsed.scheme() != "https" && parsed.scheme() != "http" {
+        return Err("代理地址仅支持 http:// 或 https://".to_string());
+    }
+    if parsed.host_str().is_none() {
+        return Err("代理地址缺少主机名".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
+/// Build an updater with explicit connect/request timeouts and optional proxy,
+/// so a slow GitHub Releases redirect does not abort the check prematurely.
+fn build_updater<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    request_timeout_secs: u64,
+    proxy: &str,
+) -> Result<tauri_plugin_updater::Updater, String> {
+    let mut builder = app
+        .updater_builder()
+        .timeout(Duration::from_secs(request_timeout_secs))
+        .configure_client(|client| client.connect_timeout(Duration::from_secs(CONNECT_TIMEOUT_SECS)));
+    if !proxy.is_empty() {
+        let url = Url::parse(proxy).map_err(|e| friendly_update_error(&e.to_string()))?;
+        builder = builder.proxy(url);
+    }
+    builder.build().map_err(|e| friendly_update_error(&e.to_string()))
+}
+
 /// Translate updater errors into actionable Chinese messages.
 ///
 /// Note: `tauri-plugin-updater` uses `ReleaseNotFound` ("Could not fetch a valid
@@ -93,7 +138,7 @@ pub(crate) fn normalize_endpoint(raw: &str) -> Result<String, String> {
 pub(crate) fn friendly_update_error(err: &str) -> String {
     let lower = err.to_lowercase();
     if lower.contains("timed out") || lower.contains("timeout") {
-        "检查更新超时，请检查网络后重试".to_string()
+        TIMEOUT_HINT.to_string()
     } else if lower.contains("dns") || lower.contains("connect") || lower.contains("error sending request") {
         "无法连接更新服务器，请检查网络或更新地址".to_string()
     } else if lower.contains("signature") || lower.contains("verify") || lower.contains("public key")
@@ -131,33 +176,42 @@ fn to_info(update: &Update, custom_endpoint: bool) -> UpdateInfo {
 
 /// Resolve an available update using either the configured default endpoints
 /// or a custom `latest.json` manifest URL.
-async fn resolve_update(app: &AppHandle) -> Result<Option<(Update, bool)>, String> {
-    let updater = app
-        .updater()
-        .map_err(|e| friendly_update_error(&e.to_string()))?;
+///
+/// `for_download` selects the longer installer timeout when preparing an install.
+async fn resolve_update(
+    app: &AppHandle,
+    for_download: bool,
+) -> Result<Option<(Update, bool)>, String> {
     let config = get_update_config(app);
-    let custom = match normalize_endpoint(&config.endpoint) {
-        Ok(value) => value,
-        Err(e) => return Err(e),
+    let custom = normalize_endpoint(&config.endpoint)?;
+    let proxy = normalize_proxy(&config.proxy)?;
+    let request_timeout = if for_download {
+        DOWNLOAD_TIMEOUT_SECS
+    } else {
+        CHECK_REQUEST_TIMEOUT_SECS
     };
+    let updater = build_updater(app, request_timeout, &proxy)?;
 
     if custom.is_empty() {
         let update = tokio::time::timeout(
-            Duration::from_secs(CHECK_TIMEOUT_SECS),
+            Duration::from_secs(CHECK_TOTAL_TIMEOUT_SECS),
             updater.check(),
         )
         .await
-        .map_err(|_| "检查更新超时，请检查网络后重试".to_string())?
+        .map_err(|_| TIMEOUT_HINT.to_string())?
         .map_err(|e| friendly_update_error(&e.to_string()))?;
         return Ok(update.map(|u| (u, false)));
     }
 
     // Custom manifest: fetch the JSON and reuse the official version comparator,
     // target selection and minisign public key through `restore_update`.
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(CHECK_TIMEOUT_SECS))
-        .build()
-        .map_err(|e| friendly_update_error(&e.to_string()))?;
+    let mut client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(CONNECT_TIMEOUT_SECS))
+        .timeout(Duration::from_secs(request_timeout));
+    if !proxy.is_empty() {
+        client = client.proxy(reqwest::Proxy::all(&proxy).map_err(|e| e.to_string())?);
+    }
+    let client = client.build().map_err(|e| friendly_update_error(&e.to_string()))?;
     let response = client
         .get(&custom)
         .send()
@@ -181,12 +235,16 @@ async fn resolve_update(app: &AppHandle) -> Result<Option<(Update, bool)>, Strin
 
 #[tauri::command]
 pub async fn check_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
-    Ok(resolve_update(&app).await?.map(|(u, custom)| to_info(&u, custom)))
+    Ok(
+        resolve_update(&app, false)
+            .await?
+            .map(|(u, custom)| to_info(&u, custom)),
+    )
 }
 
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<bool, String> {
-    let Some((update, _)) = resolve_update(&app).await? else {
+    let Some((update, _)) = resolve_update(&app, true).await? else {
         return Ok(false);
     };
     let downloaded = Arc::new(AtomicU64::new(0));
@@ -240,6 +298,7 @@ pub fn save_update_settings(app: AppHandle, config: UpdateConfig) -> Result<bool
     let normalized = UpdateConfig {
         auto_check: config.auto_check,
         endpoint: normalize_endpoint(&config.endpoint)?,
+        proxy: normalize_proxy(&config.proxy)?,
         skipped_version: config.skipped_version.trim().to_string(),
     };
     write_json_object(&app, UPDATE_CONFIG_FILE, &normalized)?;
@@ -255,6 +314,7 @@ mod tests {
         let cfg = UpdateConfig::default();
         assert!(cfg.auto_check);
         assert!(cfg.endpoint.is_empty());
+        assert!(cfg.proxy.is_empty());
         assert!(cfg.skipped_version.is_empty());
     }
 
@@ -275,8 +335,26 @@ mod tests {
     }
 
     #[test]
+    fn normalize_proxy_accepts_http_https_and_rejects_others() {
+        assert_eq!(normalize_proxy("  ").unwrap(), "");
+        assert_eq!(
+            normalize_proxy(" http://127.0.0.1:28280 ").unwrap(),
+            "http://127.0.0.1:28280"
+        );
+        assert_eq!(
+            normalize_proxy("https://proxy.example.com:8080").unwrap(),
+            "https://proxy.example.com:8080"
+        );
+        assert!(normalize_proxy("socks5://127.0.0.1:1080").is_err());
+        assert!(normalize_proxy("not a proxy").is_err());
+        assert!(normalize_proxy("http://").is_err());
+    }
+
+    #[test]
     fn friendly_update_error_covers_network_signature_and_manifest_cases() {
-        assert!(friendly_update_error("request timed out").contains("超时"));
+        let timeout = friendly_update_error("request timed out");
+        assert!(timeout.contains("超时"));
+        assert!(timeout.contains("代理"));
         assert!(friendly_update_error("error sending request").contains("无法连接"));
         assert!(friendly_update_error("invalid signature").contains("签名"));
         assert!(friendly_update_error("target not found").contains("发行包"));
@@ -320,6 +398,26 @@ mod tests {
             .plugin(tauri_plugin_updater::Builder::new().build())
             .build(tauri::generate_context!())
             .expect("build mock app handle for updater")
+    }
+
+    #[test]
+    #[ignore = "diagnose default GitHub update endpoints"]
+    fn diagnose_default_endpoint_check() {
+        let app = mock_updater_app();
+        let updater = build_updater(app.handle(), CHECK_REQUEST_TIMEOUT_SECS, "")
+            .expect("build configured updater");
+        let runtime = tokio::runtime::Runtime::new().expect("tokio runtime");
+        let start = std::time::Instant::now();
+        let result = runtime.block_on(async {
+            tokio::time::timeout(Duration::from_secs(CHECK_TOTAL_TIMEOUT_SECS), updater.check()).await
+        });
+        println!("elapsed: {:?}", start.elapsed());
+        match result {
+            Ok(Ok(Some(u))) => println!("update: {} -> {}", u.current_version, u.version),
+            Ok(Ok(None)) => println!("no update"),
+            Ok(Err(e)) => println!("error: {e:?} | friendly: {}", friendly_update_error(&e.to_string())),
+            Err(_) => println!("error: {}", TIMEOUT_HINT),
+        }
     }
 
     /// Manual end-to-end check against a local update server on 127.0.0.1:17890.

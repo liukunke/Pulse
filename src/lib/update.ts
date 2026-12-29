@@ -6,6 +6,8 @@ export interface UpdateConfig {
   autoCheck: boolean
   /** Empty means the built-in GitHub Releases endpoint from tauri.conf.json. */
   endpoint: string
+  /** Optional HTTP/HTTPS proxy for update requests; empty uses system proxy settings. */
+  proxy: string
   skippedVersion: string
 }
 
@@ -27,6 +29,7 @@ export interface UpdateProgress {
 export const defaultUpdateConfig = (): UpdateConfig => ({
   autoCheck: true,
   endpoint: '',
+  proxy: '',
   skippedVersion: '',
 })
 

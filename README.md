@@ -3,7 +3,7 @@
 **轻量级 Postman 风格 API 调试桌面客户端** —— HTTP / SSE / WebSocket / RabbitMQ、多 API 并发压测、AI 分析报告与应用内自动更新，一个安装包约 2.65 MB。
 
 <p>
-  <img alt="version" src="https://img.shields.io/badge/version-0.3.0-2563eb" />
+  <img alt="version" src="https://img.shields.io/badge/version-0.3.1-2563eb" />
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0ea5e9" />
   <img alt="tauri" src="https://img.shields.io/badge/Tauri-2.x-24C8DB" />
   <img alt="react" src="https://img.shields.io/badge/React-18-61DAFB" />
@@ -14,7 +14,7 @@
 
 ## 下载与安装
 
-当前版本 **v0.3.0**：从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载安装包 `Pulse.API.Studio_0.3.0_x64-setup.exe`（约 2.65 MB），双击按向导安装即可。之后所有新版本都会统一发布到 GitHub Releases，沿用同一把签名私钥。
+当前版本 **v0.3.1**：从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载安装包 `Pulse.API.Studio_0.3.1_x64-setup.exe`（约 2.65 MB），双击按向导安装即可。之后所有新版本都会统一发布到 GitHub Releases，沿用同一把签名私钥。
 
 - 系统要求：Windows 10 / 11 x64，Microsoft Edge WebView2 Runtime（Windows 11 默认内置）。
 - 安装包未做商业代码签名，首次运行时 Windows SmartScreen 可能提示，选择「更多信息 → 仍要运行」。
@@ -30,7 +30,7 @@
 3. 以 NSIS `passive` 模式静默覆盖安装，完成后应用自动重启；
 4. 支持「跳过此版本」、关闭自动检查，以及自定义 `latest.json` 更新源（同样强制验签）。
 
-> 自动更新默认从 GitHub Releases 拉取清单与安装包，需要本机网络可访问 `github.com`。若访问受限，可在「检查更新 → 更新设置」中填写可访问的 `latest.json` 镜像地址。
+> 自动更新依次尝试 GitHub Releases 清单与仓库根目录的 `raw.githubusercontent.com` 镜像（单端点 30 秒、总上限 75 秒；安装包下载 180 秒），两端点均由 CI 同步生成并强制验签。若浏览器能下载而应用仍超时，通常是代理不一致，可在「检查更新 → 更新设置」中填写浏览器所用的 HTTP/HTTPS 代理地址，或改填可访问的 `latest.json` 清单地址。
 >
 > 若提示「更新清单中没有适用于当前系统的发行包」，说明清单缺少 `windows-x86_64` 条目；若提示「无法获取更新清单」，通常是网络不可达、更新地址指向已废弃仓库，或 GitHub Release 尚未正式发布。
 
@@ -117,7 +117,7 @@ cd src-tauri && cargo test --lib
 
 ### 版本号与发布
 
-当前版本 `0.3.0` 已作为正式 Release 发布至 `liukunke/Pulse`。之后发布新版本统一走 GitHub Actions，不再进行本地手动发版：
+当前版本 `0.3.1` 已作为正式 Release 发布至 `liukunke/Pulse`。之后发布新版本统一走 GitHub Actions，不再进行本地手动发版：
 
 ```bash
 # 校验 6 处版本清单是否一致

@@ -153,6 +153,18 @@ export function UpdateDialog({
                   更新包仍须通过内置公钥签名校验；修改更新源后重新检查即可生效。
                 </p>
               </div>
+              <div className="mt-3">
+                <label className="block text-[11px] text-mid">更新代理（可选）</label>
+                <input
+                  value={draft.proxy}
+                  onChange={(e) => setDraft({ ...draft, proxy: e.target.value })}
+                  placeholder="例如 http://127.0.0.1:28280，留空使用系统代理"
+                  className="mt-1 w-full rounded-lg border border-subtle bg-white px-2.5 py-1.5 font-mono text-[11px] text-ink outline-none transition-colors focus:border-brand"
+                />
+                <p className="mt-1.5 text-[10px] text-mid/75">
+                  浏览器能下载而应用超时，通常是代理不一致；填写浏览器所用的 HTTP/HTTPS 代理后重新检查即可。
+                </p>
+              </div>
               <div className="mt-2.5 flex items-center gap-2">
                 <button
                   onClick={() => void save()}
