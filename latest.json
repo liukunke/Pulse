@@ -1,11 +1,11 @@
 {
-  "version": "0.3.0",
-  "notes": "Pulse API Studio v0.3.0\n\n- 新增 x-www-form-urlencoded 请求体：键值对逐行编辑、自动百分号编码与 Content-Type 处理，兼容历史原始文本表单\n- 修正更新检查错误提示：区分「无法获取更新清单」与「更新清单中没有适用于当前系统的发行包」",
-  "pub_date": "2026-12-29T01:32:47Z",
+  "version": "0.3.1",
+  "notes": "Pulse API Studio v0.3.1：修复检查更新超时；放宽连接/请求超时，新增 raw.githubusercontent.com 备用清单端点，支持在更新设置中配置代理",
+  "pub_date": "2026-12-29T02:05:54Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdzFBNVBUV1o2WkZJcHdRai91MUxIMnpsdnZ6TldxazFxM3QwRWg0TUdJc2Q1R1pZa215cHg5SGM2S2dpUXVmRUIvY2syeTN1YTAwL3RGMXdTYW1wN2h2WnZFSFIvK1E4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTA3OTY3CWZpbGU6UHVsc2UgQVBJIFN0dWRpb18wLjMuMF94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4zLjAKaGY2OXZzeTJxSi92Tyt3M1ZpRGV4WGI0RkI4dDZid0QxQ0JYdkpIMFpRcUwxUnV6SjNIRytLaVFaSExSNkx6dS9GWHJHaDJSYUtrL3M4djdUUURkQ3c9PQo=",
-      "url": "https://github.com/liukunke/Pulse/releases/download/v0.3.0/Pulse.API.Studio_0.3.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdzFBNVBUV1o2WkExZE82Z2JqNTVtNFJmL2lKMllLblM0cER3US9sQTVseGJhTGtmMWJZM1NNdFh6Wm1KSmhGWGhsY2VQNHZCa2dSejY0Sk9EMEMwN2RFbDV3eXRIU1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTA5OTU0CWZpbGU6UHVsc2UgQVBJIFN0dWRpb18wLjMuMV94NjQtc2V0dXAuZXhlCXZlcnNpb246MC4zLjEKTXhaUTFMZnZ0aktiVHBUNkNyVTZaUnorbXFFa3VKSVlUbW9QbStQSUJkMEFheHp1VzM5N0hXRWpwa0J1VHpzeVByWHVZeFJua1pob2Q1VTU1MU1kQnc9PQo=",
+      "url": "https://github.com/liukunke/Pulse/releases/download/v0.3.1/Pulse.API.Studio_0.3.1_x64-setup.exe"
     }
   }
 }
