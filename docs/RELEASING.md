@@ -1,6 +1,13 @@
 # 发版与自动更新手册
 
-本文说明 Pulse API Studio 如何发布新版本，以及已安装的旧版本如何自动收到升级提示。Secrets 的具体取值与配置见 [GITHUB_SECRETS.md](GITHUB_SECRETS.md)。
+本文说明 Pulse API Studio 当前版本 `v0.2.0` 的发布状态，以及之后如何把新版本发布到 GitHub Releases 并让已安装用户自动收到升级提示。Secrets 的具体取值与配置见 [GITHUB_SECRETS.md](GITHUB_SECRETS.md)。
+
+## 当前版本状态
+
+- 仓库：`https://github.com/liukunke/Pulse`（Public），已配置两个 Actions Secrets（`TAURI_SIGNING_PRIVATE_KEY`、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`）。
+- 正式 Release：`v0.2.0`，资产为 `Pulse.API.Studio_0.2.0_x64-setup.exe` 与 `latest.json`。
+- 内置更新清单地址：`https://github.com/liukunke/Pulse/releases/latest/download/latest.json`（写死在 `src-tauri/tauri.conf.json` 的 `plugins.updater.endpoints`）。
+- 之后的新版本统一由 GitHub Actions 构建、签名并发布到该仓库的 Releases，不再使用本地手动发版。
 
 ## 自动更新如何触发
 
@@ -16,37 +23,9 @@ https://github.com/liukunke/Pulse/releases/latest/download/latest.json
 4. 安装包以 NSIS `passive` 模式静默覆盖安装，完成后应用自动重启；
 5. 手动检查入口位于侧边栏底部版本号与欢迎页；「跳过此版本」会记住版本号，可在更新设置中清除或改填自定义 `latest.json` 地址。
 
-> 默认更新清单地址写死在已打包应用的二进制中（`src-tauri/tauri.conf.json` 的 `plugins.updater.endpoints`），仓库路径必须保持为 `liukunke/Pulse`；若更换仓库，需要改 endpoints 并重新打包发布，否则已安装副本找不到更新清单。
+> 仓库路径必须保持为 `liukunke/Pulse`；若更换仓库，需要改 endpoints 并重新打包发布，否则已安装副本找不到更新清单。
 
-## 首次发布准备（仅需一次）
-
-1. 在 GitHub 创建**公开**仓库 `liukunke/Pulse`。仓库必须为 Public：未认证的更新客户端无法读取私有仓库的 Release 资产，会得到 404。
-2. 推送主分支与标签：
-
-   ```bash
-   git remote add origin https://github.com/liukunke/Pulse.git   # 若尚未添加
-   git push -u origin main --follow-tags
-   ```
-
-   本地已包含附注标签 `v0.2.0`；推送标签会触发 Release 工作流。也可以先只推 `main`，配置完 Secrets 后再推标签或手动触发。
-3. 在仓库 **Settings → Secrets and variables → Actions** 中配置两个密钥（值来自本机 `.workbuddy/updater/`，该目录已在 `.gitignore` 中，切勿提交）：
-   - `TAURI_SIGNING_PRIVATE_KEY`：签名私钥全文（`.workbuddy/updater/tauri.key`，单行 Base64，无换行）；
-   - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`：对应密码（`.workbuddy/updater/key.password`，30 字节，无换行）。
-
-   详细步骤、`gh` 命令与验证方式见 [GITHUB_SECRETS.md](GITHUB_SECRETS.md)。
-4. 推送 `v*` 标签（或在 Actions 中手动触发工作流）后，工作流依次执行：
-
-   - 校验 6 处清单版本（`package.json`、`package-lock.json` 两处、`tauri.conf.json`、`Cargo.toml`、`Cargo.lock`）一致，且标签为 `v<package.json version>`；
-   - 在 `windows-latest` 上执行 `npm ci` 与 `npm run dist` 构建 NSIS 安装包；
-   - 用 Secrets 中的私钥按版本签名；
-   - 以附注标签说明作为 `notes` 生成 `latest.json`；
-   - 发布 GitHub Release（原始安装包 + `latest.json`），Release 名称 `Pulse API Studio v<version>`。
-
-5. 发布完成后在浏览器打开
-   `https://github.com/liukunke/Pulse/releases/latest/download/latest.json`，
-   确认返回的 `version` 正确、`platforms.windows-x86_64.url` 可下载、`signature` 非空。随后已安装的旧版本在下次启动时自动收到升级提示。
-
-## 下次发版流程
+## 之后发布新版本到 GitHub
 
 ```bash
 # 1. 正常开发并提交代码
@@ -60,38 +39,36 @@ npm run bump -- 0.3.0 --tag --notes $'## 本次更新\n- 新增 XXX\n- 修复 YY
 git push --follow-tags
 ```
 
+工作流依次执行：
+
+- 运行 `npm run release:check` 校验 6 处清单版本（`package.json`、`package-lock.json` 两处、`tauri.conf.json`、`Cargo.toml`、`Cargo.lock`）一致，且标签为 `v<package.json version>`；
+- 在 `windows-latest` 上执行 `npm ci` 与 `npm run dist` 构建 NSIS 安装包；
+- 用 Secrets 中的私钥按版本签名，复制为 `Pulse.API.Studio_<version>_x64-setup.exe`（GitHub Releases 会把资产名中的空格替换为点号）；
+- 以附注标签说明作为 `notes` 生成 `latest.json`；
+- 发布正式 GitHub Release（安装包 + `latest.json`），名称 `Pulse API Studio v<version>`。
+
+说明：
+
 - 省略 `--notes` 时标签说明为 `Pulse API Studio v0.3.0`；也可先只改版本（`--commit` 或不带参数）再手动 `git tag -a v0.3.0 -m "更新说明"`。
 - 版本号必须严格大于当前版本，脚本会拒绝相同或更小的版本（误操作可加 `--force`）；标签已存在会提前报错。
 - `npm run bump -- --sync` 只把所有清单对齐到 `package.json` 当前版本，不改变版本号（用于修复不一致）。
-- 工作流开头会运行 `npm run release:check` 并校验标签为 `v<package.json version>`，版本不一致会直接失败，避免构建出无法触发更新的安装包。
 - 无需本地重新打包，CI 产出的安装包与 `latest.json` 即最终发布资产；发版后约 1–3 分钟可看到 Release 完成。
 - Release 必须是正式发布（不能是 Draft 或 Pre-release），否则 `releases/latest/download/latest.json` 不会指向它。
-
-## 不走 CI 的本地发版方式
-
-```bash
-npm run release -- --repo <owner>/<repo> --notes "本次更新说明"
-# 已构建完成、仅补生成签名与 latest.json 时：node scripts/release.mjs --skip-build
-```
-
-脚本会执行 `npm run dist`、用 `.workbuddy/updater/tauri.key` 绑定版本签名并写出 `latest.json`（仓库根目录与 `release5/`）。随后手动创建 `v<version>` Release，并上传 `src-tauri/target/release/bundle/nsis/` 下的安装包与 `latest.json`：
-
-- 上传前把 `Pulse API Studio_<version>_x64-setup.exe` 复制/改名为 `Pulse.API.Studio_<version>_x64-setup.exe`：GitHub Releases 会把资产名中的空格替换为点号，`latest.json` 的下载地址按带点文件名生成，**文件名不一致会导致下载 404**；
-- 归档用的 `release5/PulseAPIStudio-Setup-<version>.exe` 仅供本地分发，与清单 URL 不对应。
+- 发布完成后打开 `https://github.com/liukunke/Pulse/releases/latest/download/latest.json`，确认 `version` 正确、`platforms.windows-x86_64.url` 可下载、`signature` 非空。
 
 ## latest.json 格式
 
-`latest.json` 遵循 Tauri 静态清单格式：
+`latest.json` 遵循 Tauri 静态清单格式，当前 `v0.2.0` 的实际内容如下（新版本由 CI 自动生成）：
 
 ```json
 {
-  "version": "0.3.0",
-  "notes": "本次更新说明（来自附注标签或提交信息）",
-  "pub_date": "2026-12-28T06:29:34Z",
+  "version": "0.2.0",
+  "notes": "Pulse API Studio v0.2.0\n\n- 新增应用内新版本检查与签名升级（启动自动检查、下载进度、跳过此版本、自定义更新源）\n- 新增 SSE 与 WebSocket 调试\n- 新增 RabbitMQ（AMQP 0-9-1）发布、获取与订阅消费调试\n- 新建标签默认空白地址，Form Data 行布局优化\n- 附件响应预览与另存为自动补全扩展名",
+  "pub_date": "2026-12-28T09:17:02Z",
   "platforms": {
     "windows-x86_64": {
       "signature": "<minisign 签名，绑定版本号>",
-      "url": "https://github.com/liukunke/Pulse/releases/download/v0.3.0/Pulse.API.Studio_0.3.0_x64-setup.exe"
+      "url": "https://github.com/liukunke/Pulse/releases/download/v0.2.0/Pulse.API.Studio_0.2.0_x64-setup.exe"
     }
   }
 }
@@ -103,9 +80,10 @@ npm run release -- --repo <owner>/<repo> --notes "本次更新说明"
 
 | 现象 | 排查方向 |
 |---|---|
-| 提示「检查更新超时，请检查网络后重试」 | 本机无法访问 `github.com`（被网络阻断、需代理/VPN），或仓库/Release 尚不存在导致连接挂起；先在浏览器打开 `https://github.com/liukunke/Pulse/releases/latest/download/latest.json` 确认可达。访问受限时可在「检查更新 → 更新设置」填写可访问的镜像清单地址。 |
+| 提示「检查更新超时，请检查网络后重试」 | 本机无法访问 `github.com`（被网络阻断、需代理/VPN）；先在浏览器打开 `https://github.com/liukunke/Pulse/releases/latest/download/latest.json` 确认可达。访问受限时可在「检查更新 → 更新设置」填写可访问的镜像清单地址。 |
+| 提示「无法获取更新清单，请检查网络或更新地址」 | 更新地址返回非 2xx（如 404）：仓库为私有、Release 尚未正式发布、地址指向已废弃仓库（例如早期构建内置的 `Creack/pulse-api-studio`），或本机网络/代理返回了错误页面。可在「检查更新 → 更新设置」改填 `https://github.com/liukunke/Pulse/releases/latest/download/latest.json` 或直接重装最新版。 |
+| 提示「更新清单中没有适用于当前系统的发行包」 | 清单确实已取到，但 `platforms` 中缺少 `windows-x86_64`（或 `windows-x86_64-nsis`）条目；确认 CI 已成功生成并上传 `latest.json`。 |
 | 已安装旧版本未弹窗 | 确认新版本号更高且 Release 已正式发布（非 Draft / Pre-release）；`releases/latest/download/latest.json` 可直接访问；用户未点过「跳过此版本」且未关闭自动检查；仓库地址与内置 endpoint 一致。 |
 | 提示「更新包签名校验失败」 | 签名私钥与内置公钥不匹配，或 `latest.json` 的 `signature` 与安装包不一致（始终用同一把 `.workbuddy/updater/tauri.key`，不要重新生成密钥）。 |
-| 提示「更新清单中没有适用于当前系统的发行包」 | 清单缺少 `windows-x86_64` 平台键。 |
-| 下载 404 | Release 资产名与清单 URL 不一致（GitHub 会把空格替换为点号；CI 自动重命名上传，手工上传请使用 `Pulse.API.Studio_<version>_x64-setup.exe`），或仓库为私有。 |
+| 下载 404 | Release 资产名与清单 URL 不一致（GitHub 会把空格替换为点号；CI 自动重命名上传，资产名应为 `Pulse.API.Studio_<version>_x64-setup.exe`），或仓库为私有。 |
 | Actions 失败 | 检查两个 Secrets 是否配置且无多余换行、标签与 `package.json` 版本是否一致（工作流会提前校验并输出明确错误）。 |
