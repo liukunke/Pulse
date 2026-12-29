@@ -84,16 +84,33 @@ pub(crate) fn normalize_endpoint(raw: &str) -> Result<String, String> {
 }
 
 /// Translate updater errors into actionable Chinese messages.
+///
+/// Note: `tauri-plugin-updater` uses `ReleaseNotFound` ("Could not fetch a valid
+/// release JSON from the remote") when the endpoint returns a non-2xx status such
+/// as 404. That means the manifest could not be fetched at all, NOT that the
+/// manifest is missing a platform entry, so it must be classified separately from
+/// `TargetNotFound` / `TargetsNotFound`.
 pub(crate) fn friendly_update_error(err: &str) -> String {
     let lower = err.to_lowercase();
     if lower.contains("timed out") || lower.contains("timeout") {
         "检查更新超时，请检查网络后重试".to_string()
     } else if lower.contains("dns") || lower.contains("connect") || lower.contains("error sending request") {
         "无法连接更新服务器，请检查网络或更新地址".to_string()
-    } else if lower.contains("signature") || lower.contains("verify") || lower.contains("public key") {
+    } else if lower.contains("signature") || lower.contains("verify") || lower.contains("public key")
+        || lower.contains("signed version") || lower.contains("minisign")
+    {
         "更新包签名校验失败，已拒绝安装".to_string()
-    } else if lower.contains("target") || lower.contains("release") || lower.contains("not found") {
+    } else if lower.contains("was not found in the response `platforms` object")
+        || lower.contains("none of the fallback platforms")
+        || lower.contains("target not found")
+        || (lower.contains("platform") && lower.contains("not found"))
+    {
         "更新清单中没有适用于当前系统的发行包".to_string()
+    } else if lower.contains("could not fetch a valid release json")
+        || lower.contains("http ")
+        || lower.contains("404")
+    {
+        "无法获取更新清单，请检查网络或更新地址（确认 GitHub Release 已正式发布）".to_string()
     } else if lower.contains("json") || lower.contains("decod") || lower.contains("expected value") {
         "更新清单格式无效".to_string()
     } else {
@@ -263,6 +280,18 @@ mod tests {
         assert!(friendly_update_error("error sending request").contains("无法连接"));
         assert!(friendly_update_error("invalid signature").contains("签名"));
         assert!(friendly_update_error("target not found").contains("发行包"));
+        assert!(friendly_update_error(
+            "the platform `windows-x86_64` was not found in the response `platforms` object"
+        )
+        .contains("发行包"));
+        assert!(friendly_update_error(
+            "None of the fallback platforms `[\"windows-x86_64-nsis\", \"windows-x86_64\"]` were found in the response `platforms` object"
+        )
+        .contains("发行包"));
+        // A 404 or retired repository yields ReleaseNotFound, not a missing platform entry.
+        let fetch_err = friendly_update_error("Could not fetch a valid release JSON from the remote");
+        assert!(fetch_err.contains("无法获取更新清单"));
+        assert!(!fetch_err.contains("发行包"));
         assert!(friendly_update_error("expected value at line 1").contains("格式无效"));
         assert!(friendly_update_error("something else").contains("something else"));
     }
