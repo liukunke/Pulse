@@ -10,20 +10,16 @@
   <img alt="rust" src="https://img.shields.io/badge/Rust-stable-orange" />
 </p>
 
-基于 **Tauri 2 + React 18 + Rust** 构建，复用系统自带的 WebView2 运行时，不再打包 Chromium，安装后占用约 9 MB。所有请求由 Rust 后端（`reqwest`）代理发出，不受浏览器跨域限制。
-
-| 方案 | 安装包 | 安装后占用 | 主程序 |
-|---|---|---|---|
-| Electron（旧版） | 82.7 MB | 约 270 MB | `electron.exe` 192 MB |
-| **Tauri 2（当前）** | **约 2.65 MB** | **约 9 MB** | 单二进制约 6.7 MB |
+基于 **Tauri 2 + React 18 + Rust** 构建，复用系统自带的 WebView2 运行时，安装后占用约 9 MB。所有请求由 Rust 后端（`reqwest`）代理发出，不受浏览器跨域限制。
 
 ## 下载与安装
 
-从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载最新安装包 `Pulse.API.Studio_<version>_x64-setup.exe`，双击按向导安装即可。
+当前版本 **v0.2.0**：从 [Releases](https://github.com/liukunke/Pulse/releases/latest) 下载安装包 `Pulse.API.Studio_0.2.0_x64-setup.exe`（约 2.65 MB），双击按向导安装即可。之后所有新版本都会统一发布到 GitHub Releases，沿用同一把签名私钥。
 
 - 系统要求：Windows 10 / 11 x64，Microsoft Edge WebView2 Runtime（Windows 11 默认内置）。
 - 安装包未做商业代码签名，首次运行时 Windows SmartScreen 可能提示，选择「更多信息 → 仍要运行」。
 - 安装包与 `latest.json` 由 GitHub Actions 在 Windows 上构建并使用项目私钥签名，应用只接受与内置公钥匹配的更新包。
+- 若早期安装的 0.2.0 仍指向已废弃的更新地址，检查更新会提示「无法获取更新清单」：可在「检查更新 → 更新设置」中把更新地址填为 `https://github.com/liukunke/Pulse/releases/latest/download/latest.json`（后续新版本即可自动升级），或直接下载上方安装包覆盖安装。
 
 ## 自动更新
 
@@ -35,6 +31,8 @@
 4. 支持「跳过此版本」、关闭自动检查，以及自定义 `latest.json` 更新源（同样强制验签）。
 
 > 自动更新默认从 GitHub Releases 拉取清单与安装包，需要本机网络可访问 `github.com`。若访问受限，可在「检查更新 → 更新设置」中填写可访问的 `latest.json` 镜像地址。
+>
+> 若提示「更新清单中没有适用于当前系统的发行包」，说明清单缺少 `windows-x86_64` 条目；若提示「无法获取更新清单」，通常是网络不可达、更新地址指向已废弃仓库，或 GitHub Release 尚未正式发布。
 
 ## 功能特性
 
@@ -118,17 +116,20 @@ cd src-tauri && cargo test --lib
 
 ### 版本号与发布
 
-版本号同时维护在 `package.json`、`package-lock.json`（2 处）、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 与 `src-tauri/Cargo.lock` 共 6 处，使用脚本一次性同步：
+当前版本 `0.2.0` 已作为正式 Release 发布至 `liukunke/Pulse`。之后发布新版本统一走 GitHub Actions，不再进行本地手动发版：
 
 ```bash
-# 校验 6 处版本是否一致
+# 校验 6 处版本清单是否一致
 npm run release:check
 
 # 升级版本、提交并创建附注标签（标签说明即更新弹窗中的更新说明）
 npm run bump -- 0.3.0 --tag --notes $'## 本次更新\n- 新增 XXX\n- 修复 YYY'
+
+# 推送提交与标签，触发 GitHub Actions 构建、签名并发布 Release
+git push --follow-tags
 ```
 
-推送 `v*` 标签后，GitHub Actions 会自动在 Windows 构建安装包、签名、生成 `latest.json` 并发布 Release，无需本地打包。完整流程见 [docs/RELEASING.md](docs/RELEASING.md)，Actions 所需密钥配置见 [docs/GITHUB_SECRETS.md](docs/GITHUB_SECRETS.md)。
+版本号同时维护在 `package.json`、`package-lock.json`（2 处）、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 与 `src-tauri/Cargo.lock` 共 6 处，由 `npm run bump` 一次性同步。CI 在 Windows 上构建安装包、绑定版本签名、生成 `latest.json` 并发布到 GitHub Releases，无需本地打包。完整流程见 [docs/RELEASING.md](docs/RELEASING.md)，Actions 所需密钥配置见 [docs/GITHUB_SECRETS.md](docs/GITHUB_SECRETS.md)。
 
 ## 技术栈
 
@@ -164,7 +165,7 @@ src/
 .github/workflows/release.yml  tag 触发构建、签名、生成 latest.json 并发布 Release
 scripts/
   bump-version.mjs           同步升级 6 处版本，自动提交并创建 v* 附注标签
-  release.mjs                本地构建、签名与生成 latest.json（--check-version 校验一致性）
+  release.mjs                版本清单一致性校验（--check-version）
   manifests.mjs              版本清单读取、一致性与写入逻辑
 docs/
   RELEASING.md               发版与自动更新手册
@@ -174,7 +175,6 @@ docs/
 ## 数据与隐私
 
 - 历史、集合与 AI 模型配置保存在 Tauri 应用数据目录的 `history.json`、`collections.json` 与 `ai-config.json`。
-- 首次启动会自动检测并迁移旧 Electron 版本（`%APPDATA%\pulse-api-studio\`）中的历史与集合文件。
 - 鉴权凭据（密码、Token）与大模型 API Key 会保存在本地文件中，仅发送给用户配置的请求目标；应用不会上传任何请求数据或使用统计。
 - 更新签名私钥仅保存在本地 `.workbuddy/updater/`（已 `.gitignore`）与 GitHub Actions Secrets 中，切勿提交到仓库。
 
