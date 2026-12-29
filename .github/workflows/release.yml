@@ -77,7 +77,13 @@ jobs:
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${RELEASE_ASSET}"
           PUB_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           # Prefer the annotated tag message as release notes; fall back to the commit message.
-          NOTES=$(git tag -l --format='%(contents)' "$TAG" 2>/dev/null || true)
+          # Explicitly fetch tag objects: on a tag push checkout@v4 may leave the tag
+          # ref absent locally, which would otherwise degrade notes to the commit message.
+          git fetch --tags --force
+          NOTES=$(git for-each-ref --format='%(contents)' "refs/tags/${TAG}" 2>/dev/null || true)
+          if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+            NOTES=$(git tag -l --format='%(contents)' "$TAG" 2>/dev/null || true)
+          fi
           if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
             NOTES=$(git log -1 --pretty=%B)
           fi
