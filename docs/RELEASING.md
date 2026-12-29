@@ -32,12 +32,14 @@ https://github.com/liukunke/Pulse/releases/latest/download/latest.json
 git add -A && git commit -m "feat: 本次新增功能"
 
 # 2. 升级版本：一次同步 6 处版本号，
-#    自动提交 "chore: 发布 v0.3.0" 并创建附注标签 v0.3.0（标签说明即更新弹窗中的更新说明，支持 Markdown）
-npm run bump -- 0.3.0 --tag --notes $'## 本次更新\n- 新增 XXX\n- 修复 YYY'
+#    自动提交 "chore: 发布 v0.4.0" 并创建附注标签 v0.4.0（标签说明即更新弹窗中的更新说明）
+npm run bump -- 0.4.0 --tag --notes "新增 XXX；修复 YYY"
 
 # 3. 推送提交与标签，触发 GitHub Actions 自动构建、签名并发布 Release
 git push --follow-tags
 ```
+
+> `npm run` 透传含换行的参数时会拆词，因此 `--notes` 请使用单行文本；需要多行更新说明时直接运行 `node scripts/bump-version.mjs 0.4.0 --tag --notes $'## 本次更新\n- 新增 XXX'`，或在发版后修改附注标签说明并重新触发 CI。
 
 工作流依次执行：
 
@@ -49,7 +51,7 @@ git push --follow-tags
 
 说明：
 
-- 省略 `--notes` 时标签说明为 `Pulse API Studio v0.3.0`；也可先只改版本（`--commit` 或不带参数）再手动 `git tag -a v0.3.0 -m "更新说明"`。
+- 省略 `--notes` 时标签说明为 `Pulse API Studio v0.4.0`；也可先只改版本（`--commit` 或不带参数）再手动 `git tag -a v0.4.0 -m "更新说明"`。
 - 版本号必须严格大于当前版本，脚本会拒绝相同或更小的版本（误操作可加 `--force`）；标签已存在会提前报错。
 - `npm run bump -- --sync` 只把所有清单对齐到 `package.json` 当前版本，不改变版本号（用于修复不一致）。
 - 无需本地重新打包，CI 产出的安装包与 `latest.json` 即最终发布资产；发版后约 1–3 分钟可看到 Release 完成。

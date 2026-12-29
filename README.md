@@ -124,7 +124,7 @@ cd src-tauri && cargo test --lib
 npm run release:check
 
 # 升级版本、提交并创建附注标签（标签说明即更新弹窗中的更新说明）
-npm run bump -- 0.3.0 --tag --notes $'## 本次更新\n- 新增 XXX\n- 修复 YYY'
+npm run bump -- 0.4.0 --tag --notes "新增 XXX；修复 YYY"
 
 # 推送提交与标签，触发 GitHub Actions 构建、签名并发布 Release
 git push --follow-tags
